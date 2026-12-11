@@ -8,7 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bot Futures">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=20261211-m15">
+<meta name="app-version" content="v4.2-m15-20261211">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Bot Futures v4</title>
@@ -115,6 +116,9 @@ table.bt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numer
 table.bt td,table.bt th{padding:6px 3px;border-top:1px solid var(--line);text-align:right}
 table.bt th{color:var(--mut);font-weight:600}
 table.bt td:first-child,table.bt th:first-child{text-align:left}
+.chip.tog{padding:8px 12px;color:var(--mut)}.chip.tog.sel{background:#2e3750;color:#fff}
+.coin .cpx.orbnote{color:#c9d1e3;white-space:normal}.coin .cpx.w{white-space:normal}
+#orbSess .row b{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -194,19 +198,33 @@ table.bt td:first-child,table.bt th:first-child{text-align:left}
     </div>
   </div>
   <div class="sec">Chiến lược</div>
-  <div class="card"><div class="seg" id="stratSeg"><button data-v="v5">Mới · H4 + D1</button><button data-v="v4">Cũ · H1 + H4</button></div><div class="small" id="stratNote" style="margin-top:8px"></div></div>
+  <div class="card"><div class="seg" id="stratSeg"><button data-v="v5">Mới · H4 + D1</button><button data-v="v4">Cũ · H1 + H4</button><button data-v="orb">M15 · Phiên Mỹ</button></div><div class="small" id="stratNote" style="margin-top:8px"></div></div>
   <div class="sec">Chế độ bot</div>
   <div class="card"><div class="seg" id="tradeSeg"><button data-v="signal">Chỉ báo tín hiệu</button><button data-v="auto">Tự vào lệnh</button></div><div class="small" id="tradeNote" style="margin-top:8px"></div></div>
-  <div class="sec">Quản lý rủi ro</div>
+  <div id="orbBox" style="display:none">
+  <div class="sec">Khối lượng lệnh · M15 · Phiên Mỹ</div>
   <div class="card">
-    <div class="fld"><label>Rủi ro mỗi lệnh (%)<small>% vốn mất nếu chạm SL</small></label><input id="fRisk" type="number" inputmode="decimal" step="0.1" min="0.1" max="5"></div>
-    <div class="fld"><label>Đòn bẩy tối đa (x)<small>Đặt Isolated + đòn bẩy này trên sàn</small></label><input id="fLev" type="number" inputmode="numeric" min="1" max="20"></div>
-    <div class="fld"><label>Lỗ tối đa/ngày (%)<small>Chạm → bot dừng vào lệnh tới hết ngày</small></label><input id="fDay" type="number" inputmode="decimal" step="0.5" min="0.5" max="20"></div>
-    <div class="fld"><label>Số lệnh mở tối đa</label><input id="fMax" type="number" inputmode="numeric" min="1" max="10"></div>
+    <div class="seg" id="orbSizeSeg"><button data-v="full">Full ký quỹ</button><button data-v="risk">Rủi ro %</button></div>
+    <div class="warn red" id="orbWarn" style="margin:10px 0 0"></div>
+    <div class="fld" id="rowOrbMargin" style="margin-top:6px"><label>Ký quỹ mỗi lệnh (USDT)<small>Giá trị lệnh = ký quỹ × đòn bẩy</small></label><input id="fOrbMargin" type="number" inputmode="decimal" step="1" min="1"></div>
+    <div class="fld" id="rowOrbRisk"><label>Rủi ro mỗi lệnh (%)<small>% vốn mất nếu chạm SL</small></label><input id="fOrbRisk" type="number" inputmode="decimal" step="0.1" min="0.1" max="5"></div>
+    <div class="fld"><label>Đòn bẩy (x)<small>Isolated, đặt trên sàn trước khi vào lệnh</small></label><input id="fOrbLev" type="number" inputmode="numeric" min="1" max="20"></div>
+    <div class="fld"><label>Lỗ tối đa/ngày (%)<small>0 = tắt, giống backtest. Với Full x20, mức 3% sẽ chạm sau gần như mọi lệnh thua (3 tháng gần đây: 32$ → 4$)</small></label><input id="fOrbDay" type="number" inputmode="decimal" step="1" min="0" max="90"></div>
+    <div class="small" id="orbSizeNote" style="margin-top:4px"></div>
+    <div class="small" id="orbLiqNote" style="margin-top:6px"></div>
+    <div class="small" style="margin-top:6px">Luôn 1 lệnh/lần cho cả bot; mỗi coin tối đa 1 lệnh/ngày.</div>
   </div>
+  </div>
+  <div id="riskBox"><div class="sec">Quản lý rủi ro</div>
+  <div class="card">
+    <div class="fld" id="rowRisk"><label>Rủi ro mỗi lệnh (%)<small>% vốn mất nếu chạm SL</small></label><input id="fRisk" type="number" inputmode="decimal" step="0.1" min="0.1" max="5"></div>
+    <div class="fld" id="rowLev"><label>Đòn bẩy tối đa (x)<small>Đặt Isolated + đòn bẩy này trên sàn</small></label><input id="fLev" type="number" inputmode="numeric" min="1" max="20"></div>
+    <div class="fld" id="rowDay"><label>Lỗ tối đa/ngày (%)<small>Chạm → bot dừng vào lệnh tới hết ngày</small></label><input id="fDay" type="number" inputmode="decimal" step="0.5" min="0.5" max="20"></div>
+    <div class="fld" id="rowMax"><label>Số lệnh mở tối đa</label><input id="fMax" type="number" inputmode="numeric" min="1" max="10"></div>
+  </div></div>
   <div class="sec">Danh sách coin</div>
   <div class="card"><div class="chips" id="chips"></div>
-    <div style="display:flex;gap:8px"><input class="inp" id="addIn" placeholder="Thêm mã, ví dụ ADA" autocapitalize="characters" style="margin:0"><button class="btn pri" id="addBtn">Thêm</button></div>
+    <div style="display:flex;gap:8px" id="coinAdd"><input class="inp" id="addIn" placeholder="Thêm mã, ví dụ ADA" autocapitalize="characters" style="margin:0"><button class="btn pri" id="addBtn">Thêm</button></div>
     <div class="small" id="addMsg" style="margin-top:6px"></div></div>
   <div class="sec">Giả lập</div>
   <div class="card"><div class="fld"><label>Vốn giả lập (USDT)</label><input id="fCap" type="number" inputmode="decimal" min="10" style="width:120px"></div>
@@ -236,9 +254,9 @@ const VALIDATED = { v5: DEFAULT_COINS, v4: [] };
 const cfg = Object.assign({ coins: DEFAULT_COINS.slice(), risk: 1, maxLev: 5, dayLoss: 3, maxPos: 3, trade: 'auto', acct: 'paper', cap: 1000, botOn: false, strat: 'v5' }, store.get('v4_cfg', {}));
 function saveCfg() { store.set('v4_cfg', cfg); }
 const TZ = -new Date().getTimezoneOffset() * 60;
-const TFL = x => x === '1d' ? 'D1' : 'H' + parseInt(x);
+const TFL = x => x === '1d' ? 'D1' : /m$/.test(x) ? 'M' + parseInt(x) : 'H' + parseInt(x);
 function SG() { return STRATS[cfg.strat] || STRATS.v5; }
-function botP() { const g = SG(); return Object.assign({}, BOT_DEF, { thr: g.thr, adxMin: g.adxMin, slAtr: g.slAtr, r1: g.r1, frac: g.frac, r2: g.r2, trailK: g.trailK, gap: g.gap }, { risk: +cfg.risk, maxLev: +cfg.maxLev, dayLoss: +cfg.dayLoss, maxPos: +cfg.maxPos, tz: TZ }); }
+function botP() { const g = SG(); if (g.orb) return orbP(); return Object.assign({}, BOT_DEF, { thr: g.thr, adxMin: g.adxMin, slAtr: g.slAtr, r1: g.r1, frac: g.frac, r2: g.r2, trailK: g.trailK, gap: g.gap }, { risk: +cfg.risk, maxLev: +cfg.maxLev, dayLoss: +cfg.dayLoss, maxPos: +cfg.maxPos, tz: TZ }); }
 let LOG = store.get('v4_log', []);
 function addLog(msg, lvl) { LOG.push({ t: Date.now(), m: String(msg), l: lvl || '' }); if (LOG.length > 400) LOG = LOG.slice(-400); store.set('v4_log', LOG); if (typeof renderLog === 'function') renderLog(); }
 const log = (m, l) => addLog(m, l), logE = m => addLog(m, 'err'), logW = m => addLog(m, 'warn2');
@@ -440,6 +458,144 @@ function botStats(st) {
   return { n, win: w / n * 100, pf: gl > 0 ? gp / gl : null, ret: (st.eq / st.eq0 - 1) * 100, dd, R: T.reduce((a, x) => a + x.R, 0), fees: T.reduce((a, x) => a + x.fees, 0),
     tp2: T.filter(x => x.status === 'TP2' || x.status === 'TP1 + trailing' || x.status === 'Trailing').length, be: T.filter(x => x.status === 'TP1 + hoà vốn').length, sl: T.filter(x => x.status === 'Dừng lỗ').length, fund: T.reduce((a, x) => a + (x.fund || 0), 0) }; }
 if (typeof module !== 'undefined') module.exports = { computeXAU, BOT_DEF, STRATS, newBotState, runBot, botStats, checkSignal, levels, sizeFor, openPaper, closePaper, manageBar, lastAt, rollDay, dayLossHit, usedMargin, isF };
+/* =====================================================================
+   M15 · PHIÊN MỸ (NY ORB) – biến thể backtest `orb|both|ny|adx25|p2_4|ms0.012`
+   Chép nguyên logic ../backtest-m5pro/lib15.js (chỉ báo, orb(), run(), simTrade() với phí T)
+   và orb50.js (tài khoản: 1 lệnh/lần, "full" = ký quỹ cố định × đòn bẩy hoặc rủi ro %).
+   • Vùng mở cửa: 13:30–14:30 UTC CỐ ĐỊNH (= 20:30–21:30 giờ VN, UTC+7) – backtest KHÔNG đổi theo giờ mùa hè/đông của Mỹ.
+   • Vào lệnh: nến M15 đầu tiên đóng ngoài vùng theo chiều xu hướng (H1 & H4 cùng chiều, ADX H1 ≥ 25),
+     nến tín hiệu mở từ 14:30 tới 18:30 UTC (đóng 21:45–01:45 giờ VN), vào ở giá mở nến kế. Mỗi coin tối đa 1 tín hiệu/ngày (ngày UTC).
+   • SL = xa hơn giữa (giữa vùng) và 1,2×ATR14 M15, tối thiểu 1,2% giá vào; bỏ nếu SL > 6%.
+   • Chốt 50% ở 2R → SL về giá vào; phần còn lại trailing 4×ATR (giá đóng M15); đóng hết sau 192 nến M15 (48h).
+   ===================================================================== */
+const ORB_P = { tf: 900, sess: 13.5 * 3600, adxMin: 25, atrK: 1.2, minStop: 0.012, maxStop: 0.06, r1: 2, frac: 0.5, trailK: 4, maxHold: 192, cd: 4,
+  winBars: 16, fee: 0.0005, slip: 0.0002, mmr: 0.01, liqBuf: 0.005, warm: 300 };
+if (typeof STRATS !== 'undefined') STRATS.orb = { name: 'M15 · Phiên Mỹ', tf: '15m', htf: '1h', tfSec: 900, htfSec: 3600, orb: true, thr: 0, adxMin: 25, slAtr: 0, r1: 2, frac: 0.5, r2: 0, trailK: 4, gap: true,
+  desc: 'Nến M15. Đo biên độ giờ đầu phiên Mỹ 20:30–21:30 (giờ VN, UTC+7). H1 và H4 cùng xu hướng, ADX H1 ≥ 25 → vào khi nến M15 đầu tiên đóng phá vùng theo xu hướng (tới 01:45). SL = xa hơn giữa vùng và 1,2×ATR, tối thiểu 1,2%. Chốt 50% ở 2R + dời SL hoà vốn, còn lại trailing 4×ATR, giữ tối đa 48h. Mỗi coin tối đa 1 lệnh/ngày, cả bot 1 lệnh/lần.' };
+/* ---- chỉ báo: giống hệt lib15.js ---- */
+const oEma = (x, p) => { const o = new Float64Array(x.length), k = 2 / (p + 1); let e = NaN; for (let i = 0; i < x.length; i++) { e = isNaN(e) ? x[i] : e + k * (x[i] - e); o[i] = i >= p - 1 ? e : NaN; } return o; };
+const oRma = (x, p) => { const o = new Float64Array(x.length); let e = NaN, s = 0; for (let i = 0; i < x.length; i++) { if (i < p) { s += x[i]; o[i] = NaN; if (i === p - 1) { e = s / p; o[i] = e; } } else { e = (e * (p - 1) + x[i]) / p; o[i] = e; } } return o; };
+function oAtr(b, p) { const tr = b.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - b[i - 1].c), Math.abs(x.l - b[i - 1].c)) : x.h - x.l); return oRma(tr, p); }
+function oAdx(b, p = 14) { const n = b.length, pd = new Float64Array(n), md = new Float64Array(n); for (let i = 1; i < n; i++) { const u = b[i].h - b[i - 1].h, d = b[i - 1].l - b[i].l; pd[i] = u > d && u > 0 ? u : 0; md[i] = d > u && d > 0 ? d : 0; } const a = oAtr(b, p), P = oRma(pd, p), M = oRma(md, p); const dx = P.map((x, i) => { const pi = x / a[i] * 100, mi = M[i] / a[i] * 100; return pi + mi ? Math.abs(pi - mi) / (pi + mi) * 100 : 0; }); return oRma(dx.map(x => isNaN(x) ? 0 : x), p); }
+function oMap(b, H, sec) { const idx = new Int32Array(b.length); let k = -1; for (let i = 0; i < b.length; i++) { const close = b[i].t + 900; while (k + 1 < H.length && H[k + 1].t + sec <= close) k++; idx[i] = k; } return idx; }
+/* bars: nến M15 (có thể gồm nến đang chạy ở cuối); h1, h4: CHỈ nến đã đóng */
+function orbInd(bars, h1, h4) {
+  const n = bars.length, H1c = h1.map(x => x.c), H4c = h4.map(x => x.c), m1 = oMap(bars, h1, 3600), m4 = oMap(bars, h4, 14400);
+  const h1e50 = oEma(H1c, 50), h1e200 = oEma(H1c, 200), h1adx = oAdx(h1, 14), h4e50 = oEma(H4c, 50), h4e200 = oEma(H4c, 200);
+  const b1 = new Int8Array(n), b4 = new Int8Array(n), adx1 = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const k = m1[i], q = m4[i];
+    if (k >= 200) { const cl = h1[k].c; b1[i] = cl > h1e200[k] && h1e50[k] > h1e200[k] ? 1 : cl < h1e200[k] && h1e50[k] < h1e200[k] ? -1 : 0; adx1[i] = h1adx[k]; }
+    if (q >= 200) { const cl = h4[q].c; b4[i] = cl > h4e50[q] && h4e50[q] > h4e200[q] ? 1 : cl < h4e50[q] && h4e50[q] < h4e200[q] ? -1 : 0; } }
+  return { n, atr14: Array.from(oAtr(bars, 14)), b1, b4, adx1, m1, m4, h1e50, h1e200, h4e50, h4e200 }; }
+const orbBias = (I, i) => I.b1[i] === I.b4[i] ? I.b1[i] : 0;
+/* Tín hiệu ở nến M15 ĐÃ ĐÓNG i (giống orb() + cổng ADX trong run()). O.day = ngày UTC đã có tín hiệu. Trả về {d, sl, H, L} hoặc null */
+function orbSignal(bars, I, i, O, P) {
+  const x = bars[i], bias = orbBias(I, i); if (!bias) return null;
+  const day = Math.floor(x.t / 86400) * 86400, o0 = day + P.sess, o1 = o0 + 3600;
+  if (x.t < o1 || x.t > o1 + 4 * 3600) return null; const k0 = i - Math.round((x.t - o0) / 900); if (k0 < 0 || bars[k0].t !== o0) return null;
+  const k1 = k0 + 3; let H = -1e18, L = 1e18; for (let j = k0; j <= k1; j++) { H = Math.max(H, bars[j].h); L = Math.min(L, bars[j].l); }
+  if (O && O.day === day) return null;
+  for (let j = k1 + 1; j < i; j++) if (bars[j].c > H || bars[j].c < L) return null;    // chỉ lần phá vỡ đầu tiên
+  if (bias === 1 && x.c > H) return { d: 1, sl: Math.min((H + L) / 2, x.c - P.atrK * I.atr14[i]), H, L, day };
+  if (bias === -1 && x.c < L) return { d: -1, sl: Math.max((H + L) / 2, x.c + P.atrK * I.atr14[i]), H, L, day };
+  return null; }
+/* Tạo lệnh (đơn vị 1) từ tín hiệu, vào ở giá mở nến kế (+trượt giá). null nếu SL > 6% */
+function orbTrade(sig, nb, P) {
+  const d = sig.d, e = nb.o * (1 + d * P.slip); let sl = sig.sl; const minD = P.minStop * e; if ((e - sl) * d < minD) sl = e - d * minD;
+  const r = (e - sl) * d; if (!(r > 0) || r / e > P.maxStop) return null;
+  return { d, e, sl0: sl, stop: sl, r, stopPct: r / e, t1: e + d * P.r1 * r, half: false, rem: 1, t: nb.t, sigT: sig.t, lt: nb.t - 900, nb: 0, fills: [] }; }
+/* Quản lý 1 nến M15 (giống simTrade, phí T): SL trước (khớp min(open, SL) nếu gap), rồi TP1 2R 50% → SL hoà vốn, trailing theo giá đóng, hết 192 nến → đóng.
+   Trả về mảng fill mới [[phần, giá]] và tr.done=true nếu đã đóng hết. */
+function orbStep(tr, B, atr, P) {
+  if (tr.done || B.t < tr.t || B.t <= tr.lt) return []; tr.lt = B.t; const d = tr.d, out = [], j = Math.round((B.t - tr.t) / 900);
+  if (d === 1 ? B.l <= tr.stop : B.h >= tr.stop) { const px = d === 1 ? Math.min(B.o, tr.stop) : Math.max(B.o, tr.stop); out.push([tr.rem, px * (1 - d * P.slip), 'sl']); tr.rem = 0; }
+  else { if (!tr.half && (d === 1 ? B.h >= tr.t1 : B.l <= tr.t1)) { out.push([P.frac, tr.t1 * (1 - d * P.slip), 'tp1']); tr.rem = 1 - P.frac; tr.half = true; tr.stop = tr.e; tr.t1T = B.t + 900; }
+    if (tr.half) { const c = B.c - d * P.trailK * atr; if (isFinite(c)) tr.stop = d === 1 ? Math.max(tr.stop, c) : Math.min(tr.stop, c); }
+    if (j >= P.maxHold) { out.push([tr.rem, B.c * (1 - d * P.slip), 'hold']); tr.rem = 0; } }
+  for (const f of out) tr.fills.push([f[0], f[1], f[2], B.t]);
+  if (tr.rem <= 1e-12) { tr.done = true; tr.exitT = B.t + 900; tr.why = out[out.length - 1][2]; }
+  return out; }
+function orbWhy(tr) { return tr.why === 'sl' ? (tr.half ? (tr.d * (tr.stop - tr.e) > 1e-12 ? 'TP1 + trailing' : 'TP1 + hoà vốn') : 'Dừng lỗ') : tr.why === 'hold' ? (tr.half ? 'TP1 + hết 48h' : 'Hết 48h') : 'Đóng'; }
+/* Giá thanh lý ước tính (isolated, ký quỹ = notional / đòn bẩy) và kiểm SL nằm an toàn trước giá thanh lý */
+function orbLiq(e, d, lev, mmr) { return d === 1 ? e * (1 - 1 / lev) / (1 - mmr) : e * (1 + 1 / lev) / (1 + mmr); }
+function orbLiqCheck(e, sl, d, lev, mmr, buf) { const liq = orbLiq(e, d, lev, mmr), gap = (sl - liq) * d / e; return { liq, ok: gap >= buf, gap }; }
+/* Khối lượng: "full" = ký quỹ cố định × đòn bẩy (nếu khả dụng < ký quỹ + đệm → dùng khả dụng − đệm); "risk" = % vốn / khoảng SL (giới hạn bởi khả dụng × đòn bẩy) */
+function orbBuf(margin, P) { return P.orbBuf != null ? P.orbBuf : Math.max(0.5, 2 * P.fee * margin * P.lev + 0.2); }
+function orbSize(eq, avail, e, r, P) {
+  if (!(eq > 0) || !(avail > 0) || !(e > 0)) return { q: 0, why: 'Hết số dư' };
+  let margin, note = '';
+  if (P.sizing === 'full') { const buf = orbBuf(P.margin, P); if (avail >= P.margin + buf) margin = P.margin; else { margin = avail - buf; note = 'số dư thấp → ký quỹ ' + margin.toFixed(2) + '$'; } if (!(margin > 0)) return { q: 0, why: 'Số dư ' + avail.toFixed(2) + '$ quá nhỏ' }; return { q: margin * P.lev / e, margin, note }; }
+  const cap = Math.max(0, avail - orbBuf(Math.min(avail, eq), P)) * P.lev; let notional = eq * P.risk / 100 / r * e; if (notional > cap) { notional = cap; note = 'giới hạn bởi ký quỹ khả dụng'; }
+  return { q: notional / e, margin: notional / P.lev, note }; }
+/* Chạy chiến lược qua các nến M15 đã đóng mới (theo st.orb[sym].lt và p.lt).
+   data[sym] = {bars, ind (orbInd), last}; st = trạng thái bot (giả lập: newBotState).
+   opt.shadow: chỉ dựng lại trạng thái theo dõi (không tín hiệu, không lệnh). opt.real: không mở lệnh giả lập, gọi opt.onIntent(sym, sig).
+   opt.trade=false: chỉ báo tín hiệu. opt.busy(): true nếu tài khoản thật đang có vị thế. */
+function runOrb(st, data, P, opt) {
+  opt = opt || {}; const syms = Object.keys(data).sort(), ev = [], idx = {}; st.orb = st.orb || {};
+  for (const s of syms) { const O = st.orb[s] || (st.orb[s] = { lt: null, day: null, lastSigT: null, vt: null });
+    if (O.lt == null) O.lt = st.lastT[s] != null ? st.lastT[s] : -Infinity; idx[s] = new Map(data[s].bars.map((b, i) => [b.t, i])); }
+  const times = new Set(); for (const s of syms) { const D = data[s], O = st.orb[s], p = st.pos[s], from = Math.min(O.lt, p && p.orb ? p.lt : Infinity, O.pend ? O.pend.t : Infinity);
+    for (let i = Math.max(opt.warm || P.warm, 1); i <= D.last; i++) if (D.bars[i].t > from) times.add(D.bars[i].t); }
+  const T = [...times].sort((a, b) => a - b);
+  const openPos = () => Object.keys(st.pos).length + (opt.busy && opt.busy() ? 1 : 0);
+  for (const t of T) {
+    if (!opt.shadow && !opt.extDay) rollDay(st, t + 900, P);
+    // 1) lệnh giả lập đang mở
+    if (!opt.shadow && !opt.real) for (const s of syms) { const p = st.pos[s], i = idx[s].get(t); if (!p || !p.orb || i == null || i > data[s].last) continue;
+      const fills = orbStep(p.tr, data[s].bars[i], data[s].ind.atr14[i], P); p.lt = p.tr.lt;
+      for (const [f, px, kind] of fills) { const q = p.qty0 * f, fee = P.fee * px * q, g = p.d * (px - p.e) * q; p.pnl += g - fee; p.fees += fee; st.eq += g - fee; p.qty = Math.max(0, p.qty - q); if (kind === 'tp1') { p.half = true; p.t1T = t + 900; ev.push({ type: 'tp1', sym: s, p }); } }
+      p.sl = p.tr.stop;
+      if (p.tr.done) { p.qty = 0; const c = closePaper(st, p, p.tr.fills[p.tr.fills.length - 1][1], p.tr.exitT, orbWhy(p.tr), P); ev.push({ type: 'close', c }); } }
+    // 2) lệnh "ảo" từng coin (giống backtest: coin đang có lệnh thì không xét tín hiệu mới tới nến thoát)
+    for (const s of syms) { const O = st.orb[s], i = idx[s].get(t); if (i == null || i > data[s].last || t <= O.lt) continue;
+      if (O.pend && O.pend.t + 900 === t) { O.vt = orbTrade(O.pend, data[s].bars[i], P); O.pend = null; }
+      if (O.vt) { orbStep(O.vt, data[s].bars[i], data[s].ind.atr14[i], P); if (O.vt.done) { O.last = O.vt; O.vt = null; } } }
+    // 3) tín hiệu (theo thứ tự tên coin, giống sort của backtest)
+    for (const s of syms) { const D = data[s], O = st.orb[s], i = idx[s].get(t); if (i == null || i > D.last || t <= O.lt) continue; O.lt = t; st.lastT[s] = t;
+      if (O.vt || O.pend) continue;
+      if (O.lastSigT != null && (t - O.lastSigT) / 900 <= P.cd) continue;
+      if (!(D.ind.adx1[i] >= P.adxMin)) continue;
+      const g = orbSignal(D.bars, D.ind, i, O, P); if (!g) continue;
+      O.day = g.day; O.lastSigT = t;
+      const nb = D.bars[i + 1], sig = { sym: s, d: g.d, t, i, sl: g.sl, H: g.H, L: g.L, c: D.bars[i].c, atr: D.ind.atr14[i], adx: D.ind.adx1[i], score: 'ORB' };
+      if (nb) { O.vt = orbTrade(sig, nb, P); } else O.pend = sig;
+      if (opt.shadow) continue;
+      const tr = nb ? O.vt : orbTrade(sig, { o: D.bars[i].c, t: t + 900 }, P);
+      if (!tr) sig.skip = 'SL quá xa (> ' + (P.maxStop * 100) + '% giá)';
+      else { sig.stopPct = tr.stopPct; sig.slPx = tr.sl0; }
+      if (!sig.skip && opt.trade !== false) {
+        if (st.day && (st.day.paused || dayLossHit(st, P))) { st.day.paused = true; sig.skip = 'Đã chạm giới hạn lỗ ngày ' + P.dayLoss + '%'; }
+        else if (openPos() >= 1) sig.skip = 'Đang có lệnh khác (1 lệnh/lần)';
+        else { const lc = orbLiqCheck(tr.e, tr.sl0, tr.d, P.lev, P.mmr, P.liqBuf); sig.liq = lc.liq;
+          if (!lc.ok) sig.skip = 'SL ' + fmtPct(tr.stopPct) + ' quá gần giá thanh lý ~' + lc.liq.toPrecision(5) + ' (x' + P.lev + ')'; } }
+      if (!sig.skip && opt.trade !== false && !opt.real) {
+        if (!nb) { sig.pendingLive = true; }
+        else { const z = orbSize(st.eq, st.eq - usedMarginOrb(st), tr.e, tr.r, P); if (!(z.q * tr.e >= (P.minNotional || 5))) sig.skip = z.why || 'Khối lượng quá nhỏ (< ' + (P.minNotional || 5) + '$)';
+          else { const p = orbOpenPaper(st, s, sig, tr, z, P); ev.push({ type: 'open', p }); } } }
+      st.sigs.push(sig); if (st.sigs.length > 300) st.sigs.shift(); ev.push({ type: 'sig', sig });
+      if (!sig.skip && opt.trade !== false && opt.real && opt.onIntent) opt.onIntent(s, sig); } }
+  return ev; }
+const fmtPct = x => (x * 100).toFixed(2) + '%';
+function usedMarginOrb(st) { return Object.values(st.pos).reduce((a, p) => a + (p.margin || 0), 0); }
+function orbOpenPaper(st, s, sig, tr, z, P) {
+  const q = z.q, fee = P.fee * tr.e * q; st.eq -= fee;
+  const p = { sym: s, orb: true, d: tr.d, e: tr.e, t: tr.t, sigT: sig.t, score: 'ORB', qty: q, qty0: q, sl0: tr.sl0, sl: tr.sl0, slType: 'ORB', t1: tr.t1, t2: null, r: tr.r, risk$: q * tr.r,
+    half: false, pnl: -fee, fees: fee, fund: 0, lev: P.lev, margin: z.margin, sizing: P.sizing, note: z.note || '', liq: orbLiq(tr.e, tr.d, P.lev, P.mmr), H: sig.H, L: sig.L,
+    tr: JSON.parse(JSON.stringify(tr)), lt: tr.lt, holdEnd: tr.t + (P.maxHold + 1) * 900 };
+  st.pos[s] = p; return p; }
+/* Trạng thái hôm nay cho màn hình Tín hiệu (giờ VN = UTC+7) */
+function orbToday(D, now, P) {
+  const day = Math.floor(now / 86400) * 86400, o0 = day + P.sess, o1 = o0 + 3600, wEnd = o1 + 4 * 3600 + 900, r = { day, o0, o1, wEnd, next: now < o0 ? o0 : o0 + 86400 };
+  if (!D || !D.bars || !D.ind) return r; const B = D.bars, last = D.last, I = D.ind;
+  r.b1 = I.b1[last]; r.b4 = I.b4[last]; r.adx = I.adx1[last]; r.bias = orbBias(I, last);
+  let H = -Infinity, L = Infinity, nr = 0; for (let i = Math.max(0, last - 200); i <= last; i++) { const b = B[i]; if (b.t >= o0 && b.t < o1) { H = Math.max(H, b.h); L = Math.min(L, b.l); nr++; } }
+  if (nr) { r.H = H; r.L = L; r.nr = nr; }
+  if (nr === 4) for (let i = Math.max(0, last - 200); i <= last; i++) { const b = B[i]; if (b.t >= o1 && b.t <= o1 + 4 * 3600 && (b.c > H || b.c < L)) { r.brk = { t: b.t, d: b.c > H ? 1 : -1, c: b.c }; break; } }
+  return r; }
+const vnHM = t => new Date((t + 7 * 3600) * 1000).toISOString().slice(11, 16);
+const vnDM = t => { const s = new Date((t + 7 * 3600) * 1000).toISOString(); return s.slice(8, 10) + '/' + s.slice(5, 7) + ' ' + s.slice(11, 16); };
+if (typeof module !== 'undefined' && typeof window === 'undefined' && module.exports && typeof closePaper === 'undefined') module.exports = { ORB_P, orbInd, orbSignal, orbTrade, orbStep, orbSize, orbLiq, orbLiqCheck, runOrb, orbToday };
 /* ===== DỮ LIỆU THỊ TRƯỜNG: Binance Futures (chính), Testnet (khi chạy testnet), SPOT (dự phòng) ===== */
 // Ghi đè địa chỉ máy chủ CHỈ dùng khi kiểm thử trên máy (localhost) – bản trên mạng luôn dùng máy chủ Binance thật
 const DEV = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? (() => { try { return JSON.parse(localStorage.getItem('v4_dev') || 'null'); } catch (e) { return null; } })() : null;
@@ -468,6 +624,7 @@ async function klines(sym, tf, limit, endTime) {
 const M = {};   // M[sym] = {bars (gồm cả nến đang chạy ở cuối), h4, ind, last, mkt, price, err}
 function mergeBars(old, add) { const m = new Map((old || []).map(b => [b.t, b])); for (const b of add) m.set(b.t, b); return [...m.values()].sort((a, b) => a.t - b.t).slice(-1500); }
 async function loadMarket(sym, full) {
+  if (SG().orb) return loadMarketOrb(sym, full);
   const D = M[sym] || (M[sym] = { sym }), g = SG(); if (D.strat !== cfg.strat) { full = true; D.strat = cfg.strat; } try {
     const [b, hb] = await Promise.all([klines(sym, g.tf, full || !D.bars ? 1000 : 4), klines(sym, g.htf, full || !D.h4 ? 500 : 3)]);
     D.bars = mergeBars(full ? null : D.bars, b); D.h4 = mergeBars(full ? null : D.h4, hb); D.tf = g.tfSec;
@@ -618,7 +775,7 @@ async function realSync(force) {
   RB.mark = RB.mark || {}; for (const x of P) if (+x.markPrice) RB.mark[x.symbol] = { prev: (RB.mark[x.symbol] || {}).now, now: +x.markPrice };
   // giới hạn lỗ ngày theo vốn (số dư ký quỹ) đầu ngày
   const k = dayKeyOf(Date.now() / 1000, TZ); if (!RB.st.day || RB.st.day.key !== k) RB.st.day = { key: k, startEq: RB.acct.eq, paused: false };
-  if (RB.acct.eq - RB.st.day.startEq <= -cfg.dayLoss / 100 * RB.st.day.startEq && !RB.st.day.paused) { RB.st.day.paused = true; logE('Chạm giới hạn lỗ ngày ' + cfg.dayLoss + '% → bot dừng vào lệnh mới tới hết ngày'); }
+  const dl = botP().dayLoss; if (RB.acct.eq - RB.st.day.startEq <= -dl / 100 * RB.st.day.startEq && !RB.st.day.paused) { RB.st.day.paused = true; logE('Chạm giới hạn lỗ ngày ' + dl + '% → bot dừng vào lệnh mới tới hết ngày'); }
   RB.lastSync = Date.now(); await realManage(); if (!RB.busy) await realRepairSL(); saveRealState(); }
 /* Theo dõi lệnh bot đã mở: TP1 khớp → huỷ SL cũ, đặt SL mới ở giá vào; vị thế về 0 → huỷ lệnh chờ còn lại, ghi lịch sử */
 async function realManage() {
@@ -629,7 +786,7 @@ async function realManage() {
       const isOpen = id => id != null && (RB.algos || []).some(a => String(a.algoId) === String(id));   // lệnh nào còn chờ = lệnh đó chưa khớp
       const mk = RB.mark && RB.mark[sym] ? (RB.mark[sym].now || RB.mark[sym].prev) : null, mv = mk ? p.d * (mk - p.e) / p.r : null;
       const trailed = p.half && p.d * (p.sl - p.e) > 1e-12 && pnl > p.risk$ * 0.8;
-      const status = trailed ? 'TP1 + trailing' : RB.algosLocal ? (p.half ? (mv != null && mv > 2.2 ? 'TP2' : 'TP1 + hoà vốn') : pnl > 0 ? (mv != null && mv > 2.2 ? 'TP2' : 'Chốt lời') : 'Dừng lỗ') : p.tp2Id && !isOpen(p.tp2Id) && pnl > 0 ? 'TP2' : p.half ? 'TP1 + hoà vốn' : p.slId && !isOpen(p.slId) ? 'Dừng lỗ' : 'Đóng ngoài bot';
+      const status = p.closeWhy ? p.closeWhy : trailed ? 'TP1 + trailing' : RB.algosLocal ? (p.half ? (mv != null && mv > 2.2 ? 'TP2' : 'TP1 + hoà vốn') : pnl > 0 ? (mv != null && mv > 2.2 ? 'TP2' : 'Chốt lời') : 'Dừng lỗ') : p.tp2Id && !isOpen(p.tp2Id) && pnl > 0 ? 'TP2' : p.half ? 'TP1 + hoà vốn' : p.slId && !isOpen(p.slId) ? 'Dừng lỗ' : 'Đóng ngoài bot';
       const c = Object.assign({}, p, { exitT: Date.now() / 1000, status, pnl, R: p.risk$ ? pnl / p.risk$ : 0 }); RB.st.closed.push(c); if (RB.st.closed.length > 500) RB.st.closed.shift();
       RB.st.curve.push([c.exitT, RB.acct.eq]); delete RB.st.pos[sym]; log(sym + ' đã đóng (' + status + ') PnL ' + fmt$(pnl), pnl >= 0 ? 'ok' : 'err'); beep(pnl >= 0); continue; }
     if (!p.half && p.q1 > 0 && amt <= p.qty - p.q1 * 0.9 + 1e-12) {       // TP1 đã khớp
@@ -714,6 +871,7 @@ async function processBars() {
   const data = dataFor(); if (!Object.keys(data).length) return;
   if (!cfg.botOn) return;
   const P = botP(), trade = cfg.trade === 'auto';
+  if (SG().orb) return processBarsOrb(data, P, trade);
   if (!isReal()) {
     markStart(PS); const ev = runBot(PS, data, P, { trade });
     for (const e of ev) {
@@ -756,7 +914,7 @@ async function setBot(on) {
   if (on && isReal()) { if (!RB.ready) { const ok = await realInit(); if (!ok) { toast(RB.err); renderAll(); return; } } }
   cfg.botOn = on; saveCfg();
   if (on) { const st = isReal() ? RB.st : PS; if (!isReal()) { for (const s in PS.lastT) if (!PS.pos[s]) delete PS.lastT[s]; } else { st.lastT = {}; }   // bắt đầu tính từ nến hiện tại
-    markStart(st); isReal() ? saveRealState() : savePaper(); await wakeOn(); log('BẬT bot · ' + (isReal() ? ENV[cfg.acct].name : 'Giả lập') + ' · ' + (cfg.trade === 'auto' ? 'tự vào lệnh' : 'chỉ báo tín hiệu') + ' · rủi ro ' + cfg.risk + '% · ' + cfg.maxLev + 'x', 'ok'); }
+    if (SG().orb) orbWarm(st); markStart(st); isReal() ? saveRealState() : savePaper(); await wakeOn(); log('BẬT bot · ' + (isReal() ? ENV[cfg.acct].name : 'Giả lập') + ' · ' + SG().name + ' · ' + (cfg.trade === 'auto' ? 'tự vào lệnh' : 'chỉ báo tín hiệu') + ' · ' + (SG().orb ? orbSizeTxt() : 'rủi ro ' + cfg.risk + '% · ' + cfg.maxLev + 'x'), 'ok'); }
   else { wakeOff(); log('TẮT bot'); }
   renderAll(); }
 async function killAll() {
@@ -775,10 +933,208 @@ let rT = 0; function schedRender() { if (rT) return; rT = setTimeout(() => { rT 
 async function setStrat(v) {
   if (v === cfg.strat) return; const open = isReal() ? Object.keys((RB.st && RB.st.pos) || {}).length : Object.keys(PS.pos).length;
   if (open) { toast('Đang có lệnh mở – đóng hết lệnh trước khi đổi chiến lược'); return; }
-  const was = cfg.botOn; if (was) await setBot(false); cfg.strat = v; saveCfg(); PS.lastT = {}; PS.lastSigT = {}; savePaper(); if (RB.st) { RB.st.lastT = {}; RB.st.lastSigT = {}; saveRealState(); }
+  const was = cfg.botOn; if (was) await setBot(false); for (const s of cfg.coins) delete M[s]; const ck = x => x === 'orb' ? 'orb' : 'main'; if (ck(v) !== ck(cfg.strat)) { cfg.coinsBy[ck(cfg.strat)] = cfg.coins.slice(); cfg.coins = (cfg.coinsBy[ck(v)] || (v === 'orb' ? ORB_DEF_COINS : DEFAULT_COINS)).slice(); } cfg.strat = v; saveCfg(); PS.lastT = {}; PS.lastSigT = {}; PS.orb = {}; savePaper(); if (RB.st) { RB.st.lastT = {}; RB.st.lastSigT = {}; RB.st.orb = {}; saveRealState(); }
   log('Đổi chiến lược → ' + SG().name); for (const s of cfg.coins) delete M[s]; renderAll(); await refreshAll(true); if (was) await setBot(true); renderAll(); }
+/* ===== M15 · Phiên Mỹ: cấu hình, tải dữ liệu, giả lập / testnet / tiền thật ===== */
+const ORB_COINS = ['SOLUSDT', 'DOGEUSDT', 'XRPUSDT'], ORB_DEF_COINS = ['SOLUSDT', 'DOGEUSDT'];
+for (const [k, v] of Object.entries({ orbSize: 'full', orbMargin: 50, orbLev: 20, orbRisk: 1, orbDayLoss: 0, coinsBy: {} })) if (cfg[k] == null) cfg[k] = v;
+const isOrb = () => !!SG().orb;
+function orbP() { return Object.assign({}, BOT_DEF, ORB_P, { sizing: cfg.orbSize === 'risk' ? 'risk' : 'full', margin: +cfg.orbMargin, lev: Math.round(+cfg.orbLev), risk: +cfg.orbRisk, maxLev: Math.round(+cfg.orbLev),
+  dayLoss: orbDayLoss(), maxPos: 1, tz: TZ, thr: 0, slAtr: 0, r2: 0, gap: true }); }
+function orbDayLoss() { return +cfg.orbDayLoss > 0 ? +cfg.orbDayLoss : 1e9; }   // 0 = tắt (giống backtest)
+function dayLossTxt() { return isOrb() ? (+cfg.orbDayLoss > 0 ? cfg.orbDayLoss + '%' : 'tắt') : cfg.dayLoss + '%'; }
+function orbSizeTxt() { return cfg.orbSize === 'risk' ? 'Rủi ro ' + cfg.orbRisk + '%/lệnh · x' + cfg.orbLev : 'Full ký quỹ ' + fmtN(cfg.orbMargin, 0) + '$ × ' + cfg.orbLev + ' ≈ ' + fmtN(cfg.orbMargin * cfg.orbLev, 0) + '$/lệnh'; }
+const ORB_WARN = '⚠️ Full ký quỹ x' + '{L}' + ': một lệnh thua có thể mất 25–60% tài khoản; 2–3 lệnh thua liên tiếp có thể mất gần hết. Lệnh thua nặng nhất trong backtest: −29,77$ trên 50$.';
+/* Dữ liệu: M15 (1000 nến) + H1 & H4 (1500 nến đã đóng, đủ cho EMA200) */
+async function loadMarketOrb(sym, full) {
+  const D = M[sym] || (M[sym] = { sym }); if (D.strat !== cfg.strat) { full = true; D.strat = cfg.strat; D.bars = D.h1 = D.h4 = null; }
+  try { const lim = src.fut ? 1500 : 1000, t0 = Date.now() / 1000, gap = (A, sec) => A && A.length ? Math.ceil((t0 - A[A.length - 1].t) / sec) + 2 : 1e9;   // tải bù đủ số nến bị lỡ
+    if (gap(D.bars, 900) > 990 || gap(D.h1, 3600) > lim - 10) full = true;
+    const [b, h1, h4] = await Promise.all([klines(sym, '15m', full ? 1000 : Math.max(4, gap(D.bars, 900))), klines(sym, '1h', full ? lim : Math.max(3, gap(D.h1, 3600))), klines(sym, '4h', full ? lim : Math.max(3, gap(D.h4, 14400)))]);
+    D.bars = mergeBars(full ? null : D.bars, b); D.h1 = mergeBars(full ? null : D.h1, h1); D.h4 = mergeBars(full ? null : D.h4, h4); D.tf = 900;
+    const now = Date.now() / 1000; D.last = D.bars.length - 1; while (D.last >= 0 && D.bars[D.last].t + 900 > now + 1) D.last--;
+    const c1 = D.h1.filter(x => x.t + 3600 <= now + 1), c4 = D.h4.filter(x => x.t + 14400 <= now + 1);
+    D.ind = orbInd(D.bars, c1, c4); D.price = D.bars[D.bars.length - 1].c; D.err = null;
+    if (src.fut) await loadFutInfo(D); else D.mkt = null; D.at = Date.now(); } catch (e) { D.err = String(e.message || e); }
+  return D; }
+/* Dựng lại trạng thái theo dõi (lệnh "ảo" từng coin, tín hiệu hôm nay) từ lịch sử nến – giống backtest, không vào lệnh */
+function orbWarmCoin(st, s, data) { st.orb = st.orb || {}; st.orb[s] = { lt: -Infinity, day: null, lastSigT: null, vt: null }; const keep = st.lastT[s]; if (data[s]) runOrb(st, { [s]: data[s] }, orbP(), { shadow: true }); if (keep != null && st.pos[s]) st.lastT[s] = keep; }
+function orbWarm(st) { const data = dataFor(); st.orb = {}; for (const s of Object.keys(data)) orbWarmCoin(st, s, data); }
+async function processBarsOrb(data, P, trade) {
+  const st = isReal() ? RB.st : PS; st.orb = st.orb || {}; for (const s of Object.keys(data)) if (!st.orb[s]) orbWarmCoin(st, s, data);
+  const tag = isReal() ? '' : '[Giả lập] ', sl = s => (s.d === 1 ? 'LONG ' : 'SHORT ') + s.sym + ' (phá ' + (s.d === 1 ? 'đỉnh ' + fmtP(s.H) : 'đáy ' + fmtP(s.L)) + ' vùng 20:30–21:30) lúc ' + vnDM(s.t + 900);
+  if (!isReal()) {
+    const ev = runOrb(PS, data, P, { trade });
+    for (const e of ev) {
+      if (e.type === 'sig') { const s = e.sig; log(sl(s) + (s.skip ? ' – bỏ qua: ' + s.skip : trade ? '' : ' (chỉ báo)'), s.skip ? 'warn2' : 'ok'); if (!s.skip) beep(true); }
+      if (e.type === 'open') { const p = e.p; log(tag + 'Vào ' + (p.d === 1 ? 'LONG ' : 'SHORT ') + p.sym + ' @ ' + fmtP(p.e) + ' · ' + fmtN(p.qty * p.e, 0) + '$ (ký quỹ ' + fmtN(p.margin, 2) + '$ x' + p.lev + ')' + (p.note ? ' · ' + p.note : '') + ' · SL ' + fmtP(p.sl) + ' (' + fmtPct(p.r / p.e) + ') · TP1 2R ' + fmtP(p.t1) + ' · thanh lý ~' + fmtP(p.liq), 'ok'); }
+      if (e.type === 'tp1') log(tag + e.sym + ': TP1 2R khớp 50% → SL về giá vào, phần còn lại trailing 4×ATR', 'ok');
+      if (e.type === 'close') { delete e.c.tr; log(tag + 'Đóng ' + e.c.sym + ' – ' + e.c.status + ' · ' + sgn$(e.c.pnl), e.c.pnl >= 0 ? 'ok' : 'err'); } }
+    savePaper(); return; }
+  if (!RB.ready) return; const intents = [];
+  const ev = runOrb(RB.st, data, P, { trade, real: true, extDay: true, busy: () => RB.posEx.length > 0, onIntent: (s, sig) => intents.push(sig) });
+  for (const e of ev) if (e.type === 'sig') { const s = e.sig; log(sl(s) + (s.skip ? ' – bỏ qua: ' + s.skip : trade ? ' → vào lệnh ' + ENV[cfg.acct].name : ' (chỉ báo)'), s.skip ? 'warn2' : 'ok'); }
+  saveRealState(); await realTrail(); await realOrbHold();
+  for (const sig of intents) { if (sig.t + 900 < Date.now() / 1000 - 5 * 60) { logW(sig.sym + ': tín hiệu đã cũ (nến đóng ' + vnDM(sig.t + 900) + ' giờ VN, app không mở lúc đó) – không vào lệnh thật'); continue; }
+    if (RB.posEx.length >= 1) { logW(sig.sym + ': bỏ qua – đang có vị thế (1 lệnh/lần)'); continue; }
+    await realEnterOrb(sig.sym, sig); } }
+/* Bậc ký quỹ duy trì (MMR) của sàn cho notional dự kiến */
+if (typeof Binance !== 'undefined') Binance.prototype.bracket = async function (sym, notional) {
+  const j = await this.rest('GET', '/fapi/v1/leverageBracket', { symbol: sym }); const x = (Array.isArray(j) ? j.find(y => y.symbol === sym) || j[0] : j) || {};
+  const B = (x.brackets || []).sort((a, b) => a.notionalFloor - b.notionalFloor), b = B.find(y => notional < y.notionalCap) || B[B.length - 1];
+  return b ? { mmr: +b.maintMarginRatio, maxLev: +b.initialLeverage } : null; };
+async function realEnterOrb(sym, sig) {
+  const bn = RB.bn, D = M[sym], f = bn.filters[sym]; if (!f) return logE(sym + ': không có trong exchangeInfo ' + ENV[cfg.acct].name);
+  if (RB.st.day && RB.st.day.paused) return logW(sym + ': bỏ qua – đã chạm lỗ ngày');
+  if (RB.posEx.length >= 1) return logW(sym + ': bỏ qua – đang có ' + RB.posEx.length + ' vị thế (1 lệnh/lần)');
+  RB.busy = true; try {
+    const P = orbP(), P0 = Object.assign({}, P, { slip: 0 }), px = D.price, lev = P.lev;
+    const lv0 = orbTrade(sig, { o: px, t: Date.now() / 1000 }, P0); if (!lv0) return logW(sym + ': bỏ qua – SL quá xa (> 6% giá)');
+    const z = orbSize(RB.acct.eq, RB.acct.avail, px, lv0.r, P); if (!(z.q > 0)) return logW(sym + ': bỏ qua – ' + (z.why || 'không đủ ký quỹ'));
+    let mmr = P.mmr; try { const b = await bn.bracket(sym, z.q * px); if (b) { mmr = b.mmr; if (b.maxLev && lev > b.maxLev) return logW(sym + ': bỏ qua – sàn chỉ cho tối đa x' + b.maxLev + ' ở mức ' + fmtN(z.q * px, 0) + '$'); } }
+    catch (e) { logW(sym + ': không đọc được bậc ký quỹ (' + e.message + ') – dùng MMR ' + (P.mmr * 100) + '% (thận trọng)'); }
+    const lc = orbLiqCheck(px, lv0.sl0, sig.d, lev, mmr, P.liqBuf);
+    if (!lc.ok) return logW(sym + ': BỎ QUA – SL ' + fmtP(lv0.sl0) + ' (' + fmtPct(lv0.stopPct) + ') không nằm an toàn trước giá thanh lý ~' + fmtP(lc.liq) + ' (x' + lev + ', isolated, MMR ' + (mmr * 100).toFixed(2) + '%, cần cách ≥ ' + (P.liqBuf * 100) + '%)');
+    const q = Math.min(z.q, f.maxQty || Infinity), qs = bn.fmtQ(sym, q);
+    if (!(+qs >= f.minQty) || +qs * px < f.minNotional) return logW(sym + ': bỏ qua – khối lượng ' + qs + ' (' + fmtN(+qs * px, 2) + '$) dưới mức tối thiểu của sàn (min ' + f.minQty + ' / ' + f.minNotional + ' USDT, bước ' + f.step + ')');
+    await bn.prepSymbol(sym, lev);
+    const side = sig.d === 1 ? 'BUY' : 'SELL', cid = 'v4o' + Date.now().toString(36);
+    log(sym + ': gửi lệnh MARKET ' + side + ' ' + qs + ' (' + fmt$(+qs * px) + ', ký quỹ ~' + fmt$(+qs * px / lev) + ' x' + lev + (z.note ? ', ' + z.note : '') + ', SL dự kiến ' + fmtP(lv0.sl0) + ', thanh lý ~' + fmtP(lc.liq) + ')');
+    const o = await bn.order({ symbol: sym, side, type: 'MARKET', quantity: qs, newClientOrderId: cid, newOrderRespType: 'RESULT' });
+    let fill = +o.avgPrice, qty = +o.executedQty;
+    if (!(qty > 0)) { await sleep(1200); const ps = await bn.positions(); const x = ps.find(y => y.symbol === sym && +y.positionAmt !== 0); if (x) { qty = Math.abs(+x.positionAmt); fill = +x.entryPrice; } }
+    if (!(qty > 0)) return logE(sym + ': lệnh MARKET không khớp (' + (o.status || '?') + ')');
+    if (!(fill > 0)) fill = px;
+    const lv = orbTrade(sig, { o: fill, t: Date.now() / 1000 }, P0) || lv0; log(sym + ': ĐÃ KHỚP ' + side + ' ' + qty + ' @ ' + fmtP(fill) + ' qua ' + bn.via, 'ok');
+    const p = { sym, orb: true, d: sig.d, e: fill, t: Date.now() / 1000, sigT: sig.t, score: 'ORB', qty, qty0: qty, sl0: lv.sl0, sl: lv.sl0, slType: 'ORB', t1: lv.t1, t2: null, r: lv.r, risk$: qty * lv.r, half: false, lev,
+      margin: qty * fill / lev, liq: orbLiq(fill, sig.d, lev, mmr), H: sig.H, L: sig.L, holdEnd: sig.t + (P.maxHold + 2) * 900, orderId: o.orderId };
+    const h = +bn.fmtQ(sym, qty / 2); p.q1 = h >= f.minQty && qty - h >= f.minQty ? h : 0; p.q2 = +bn.fmtQ(sym, qty - p.q1);
+    RB.st.pos[sym] = p; saveRealState();
+    let ok = false; for (let k = 0; k < 2 && !ok; k++) { try { const r = await placeSL(sym, p, p.sl); p.slId = r.algoId; ok = true; log(sym + ': đặt SL STOP_MARKET ' + fmtP(p.sl) + ' (closePosition)'); } catch (e) { logE(sym + ': đặt SL lỗi: ' + e.message); await sleep(800); } }
+    if (!ok) { logE(sym + ': KHÔNG đặt được SL → đóng vị thế ngay'); p.closeWhy = 'Không đặt được SL'; await realClose(sym, 'Không đặt được SL'); return; }
+    const opp = sig.d === 1 ? 'SELL' : 'BUY';
+    const tp = async (qq, price, tag) => { try { const r = await bn.algo({ symbol: sym, side: opp, type: 'TAKE_PROFIT_MARKET', quantity: bn.fmtQ(sym, qq), triggerPrice: bn.fmtP(sym, price), reduceOnly: true, workingType: 'CONTRACT_PRICE', clientAlgoId: 'v4' + tag + Date.now().toString(36) }); log(sym + ': đặt ' + tag.toUpperCase() + ' ' + bn.fmtQ(sym, qq) + ' @ ' + fmtP(price)); return r.algoId; } catch (e) { logE(sym + ': đặt ' + tag.toUpperCase() + ' lỗi: ' + e.message + ' (SL vẫn bảo vệ)'); return null; } };
+    if (p.q1 > 0) { p.tp1Id = await tp(p.q1, p.t1, 'tp1'); log(sym + ': phần còn lại ' + p.q2 + ' gồng trailing 4×ATR M15 sau TP1 (app cập nhật SL mỗi nến M15 khi đang mở), đóng hết sau 48h'); }
+    else { p.t2 = p.t1; p.tp2Id = await tp(qty, p.t1, 'tp2'); log(sym + ': khối lượng nhỏ, không chia được 50% – chốt toàn bộ ở 2R'); }
+    saveRealState(); beep(true); await realSync(true);
+    const ex = RB.posEx.find(x => x.sym === sym); if (ex && ex.liq > 0) { const gap = (p.sl - ex.liq) * p.d / p.e; log(sym + ': giá thanh lý trên sàn ' + fmtP(ex.liq) + ' · SL cách thanh lý ' + fmtPct(gap));
+      if (!(gap > 0)) { logE(sym + ': SL nằm SAU giá thanh lý trên sàn → đóng vị thế ngay'); p.closeWhy = 'SL sau giá thanh lý'; await realClose(sym, 'SL sau giá thanh lý'); await realSync(true); } }
+  } catch (e) { logE(sym + ': vào lệnh lỗi: ' + e.message + (e.code ? ' (mã ' + e.code + ')' : '')); }
+  finally { RB.busy = false; } }
+/* Giữ tối đa 48h (192 nến M15) như backtest → đóng MARKET */
+async function realOrbHold() {
+  if (!RB.bn) return; const now = Date.now() / 1000;
+  for (const sym of Object.keys(RB.st.pos)) { const p = RB.st.pos[sym]; if (!p.orb || !p.holdEnd || now < p.holdEnd || !RB.posEx.find(x => x.sym === sym) || p.closeWhy) continue;
+    p.closeWhy = p.half ? 'TP1 + hết 48h' : 'Hết 48h'; log(sym + ': đã giữ đủ 48h → đóng lệnh', 'warn2');
+    try { await realClose(sym, p.closeWhy); await realSync(true); } catch (e) { p.closeWhy = null; logE(sym + ': đóng sau 48h lỗi: ' + e.message); } } }
 const BT_OFFLINE = {"info":{"BTCUSDT":{"from":"2020-01-01","to":"2026-12-10T00:00","bars":60840,"oiFrom":"2021-12-01"},"ETHUSDT":{"from":"2020-01-01","to":"2026-12-10T00:00","bars":60840,"oiFrom":"2021-12-01"},"SOLUSDT":{"from":"2020-09-14","to":"2026-12-09T00:00","bars":54521,"oiFrom":"2021-12-01"},"BNBUSDT":{"from":"2020-02-10","to":"2026-12-10T00:00","bars":59872,"oiFrom":"2021-12-01"},"XRPUSDT":{"from":"2020-01-06","to":"2026-12-09T00:00","bars":60568,"oiFrom":"2021-12-01"},"DOGEUSDT":{"from":"2020-07-10","to":"2026-12-10T00:00","bars":56247,"oiFrom":"2021-12-01"}},"main":{"n":4343,"win":41.584158415841586,"pf":0.9614486460719912,"ret":-72.19620399571811,"dd":89.08284909776198,"R":-64.30500801050381,"fees":1820.32050642124,"tp2":942,"be":864,"sl":2537},"endEq":278.03796004281895,"per":[{"sym":"BTCUSDT","n":935,"win":40.74866310160428,"pf":0.8926273184196671,"ret":-50.855676938396655,"dd":61.81066854184958,"R":-63.566814239145025,"fees":642.3353257009485,"tp2":194,"be":187,"sl":554,"from":"2020-01-01"},{"sym":"ETHUSDT","n":905,"win":40.552486187845304,"pf":0.9358386495201266,"ret":-37.2270327555072,"dd":56.4574908598391,"R":-38.59383907570062,"fees":602.2049851401922,"tp2":190,"be":177,"sl":538,"from":"2020-01-01"},{"sym":"SOLUSDT","n":864,"win":43.98148148148148,"pf":1.098071659694334,"ret":64.65485006167168,"dd":27.719351644491493,"R":57.71705533805164,"fees":535.0685534923463,"tp2":198,"be":182,"sl":484,"from":"2020-09-14"},{"sym":"BNBUSDT","n":929,"win":41.33476856835307,"pf":0.953050855585609,"ret":-23.910677043969198,"dd":44.59162047765123,"R":-18.914883928837803,"fees":621.3290006684489,"tp2":209,"be":175,"sl":545,"from":"2020-02-10"},{"sym":"XRPUSDT","n":857,"win":43.52392065344224,"pf":1.0288895999151424,"ret":12.060647513231126,"dd":43.225225679341406,"R":18.878849467576703,"fees":413.7553214734401,"tp2":183,"be":190,"sl":484,"from":"2020-01-06"},{"sym":"DOGEUSDT","n":830,"win":43.132530120481924,"pf":1.083014720638655,"ret":53.45374799782752,"dd":25.605475875189626,"R":50.54498044138676,"fees":561.2842743373172,"tp2":198,"be":160,"sl":472,"from":"2020-07-10"}],"years":{"2020":{"n":473,"w":206,"pnl":72.9681417674127,"R":12.988728826472618},"2021":{"n":600,"w":256,"pnl":-54.26517800263603,"R":2.168528949460253},"2022":{"n":637,"w":251,"pnl":-342.9663355166527,"R":-31.07489019959173},"2023":{"n":662,"w":275,"pnl":-185.45247189788284,"R":-24.10127521227325},"2024":{"n":655,"w":278,"pnl":13.629991105697243,"R":12.352566842762707},"2025":{"n":690,"w":282,"pnl":-128.16775029606134,"R":-18.289175754729623},"2026":{"n":626,"w":258,"pnl":-97.70843711705955,"R":-18.34949146260473}},"gross":{"n":4395,"win":41.70648464163823,"pf":1.0652662335076775,"ret":502.4062005756955,"dd":48.850119400385296,"R":245.25000000000006,"fees":0,"tp2":955,"be":878,"sl":2562},"grossEq":6024.062005756955,"noFilter":{"n":4596,"win":42.16710182767624,"pf":0.9874955142058923,"ret":-42.700820141274285,"dd":87.70089534713576,"R":11.868851622042076,"fees":3295.49976265418,"tp2":1013,"be":925,"sl":2658}};
 const BT_V5 = {"IS":{"n":201,"win":45.77114427860697,"pf":1.6510136087651341,"ret":100.99571146305837,"dd":11.675270654314751,"R":85.1986965035676,"fees":54.58454510727059,"fund":93.38825915847477,"endEq":2009.9571146305836,"per":{"SOLUSDT":{"n":67,"win":52.23880597014925,"pf":3.204987917960733,"pnl":1000.7443937587446,"R":77.49048948315118},"DOGEUSDT":{"n":60,"win":43.333333333333336,"pf":0.8542725256131595,"pnl":-75.31798845621745,"R":-2.329271373047919},"XRPUSDT":{"n":74,"win":41.891891891891895,"pf":1.144973274215168,"pnl":84.0806537246837,"R":10.037478393464307}}},"OOS":{"n":161,"win":45.962732919254655,"pf":1.3740846560246402,"ret":42.93109500920473,"dd":11.712764442829425,"R":40.169460492061695,"fees":45.09757973253818,"fund":18.234125237795233,"endEq":1429.3109500920473,"per":{"SOLUSDT":{"n":49,"win":51.02040816326531,"pf":1.4851547852559108,"pnl":146.88015823246363,"R":12.206782168041416},"DOGEUSDT":{"n":44,"win":52.27272727272727,"pf":1.5664860201855952,"pnl":148.9595949703567,"R":14.0148063569132},"XRPUSDT":{"n":68,"win":38.23529411764706,"pf":1.2140615695414307,"pnl":112.65910326398836,"R":13.947871967107082}}},"FULL":{"n":363,"win":46.005509641873275,"pf":1.4946640846264874,"ret":190.84636350947605,"dd":11.712764442829426,"R":126.62561827029816,"fees":146.61790207237797,"fund":129.7301066628287,"endEq":2908.463635094761,"per":{"SOLUSDT":{"n":116,"win":51.724137931034484,"pf":2.2152313350198267,"pnl":1299.8801841607446,"R":89.6972716511926},"DOGEUSDT":{"n":105,"win":47.61904761904761,"pf":1.2406507110874812,"pnl":253.14488152705428,"R":12.94299625853419},"XRPUSDT":{"n":142,"win":40.140845070422536,"pf":1.1896458798527443,"pnl":313.0886402503353,"R":23.98535036057139}}},"years":{"2020":{"n":9,"win":33.33333333333333,"pf":1.6944723441939609,"ret":4.285231657632971,"dd":5.628731744439051,"R":4.676274505071644,"fees":2.166372810266204,"fund":9.61104480347314,"endEq":1042.8523165763297,"per":{"SOLUSDT":{"n":0,"win":0,"pf":null,"pnl":0,"R":0},"DOGEUSDT":{"n":0,"win":0,"pf":null,"pnl":0,"R":0},"XRPUSDT":{"n":9,"win":33.33333333333333,"pf":1.6944723441939609,"pnl":42.852316576329166,"R":4.676274505071644}}},"2021":{"n":45,"win":44.44444444444444,"pf":1.7094095992299592,"ret":19.75458254776694,"dd":9.347664488419225,"R":21.070395710490104,"fees":5.657205809056058,"fund":32.146446187565296,"endEq":1197.5458254776695,"per":{"SOLUSDT":{"n":18,"win":50,"pf":2.6928383301683794,"pnl":174.78640671517977,"R":17.935748521526747},"DOGEUSDT":{"n":14,"win":28.57142857142857,"pf":0.39232905438299825,"pnl":-68.43054335942625,"R":-6.087995687886882},"XRPUSDT":{"n":13,"win":53.84615384615385,"pf":2.459664161053465,"pnl":91.01028429004829,"R":9.222642876850243}}},"2022":{"n":65,"win":47.69230769230769,"pf":1.2834544968164052,"ret":10.462463858226755,"dd":8.443105399934076,"R":11.478960120226247,"fees":11.5003403559025,"fund":6.636981820771481,"endEq":1104.6246385822676,"per":{"SOLUSDT":{"n":23,"win":47.82608695652174,"pf":1.3248586283955477,"pnl":42.784124509075674,"R":4.730278641624564},"DOGEUSDT":{"n":16,"win":75,"pf":3.646664863478083,"pnl":113.1730464964335,"R":11.062292690074786},"XRPUSDT":{"n":26,"win":30.76923076923077,"pf":0.7367169421424951,"pnl":-51.28794139437932,"R":-4.313611211473103}}},"2023":{"n":52,"win":42.30769230769231,"pf":0.8555037505106144,"ret":-5.46601498935364,"dd":11.675270654314811,"R":-4.087933743071147,"fees":13.056891426584905,"fund":2.7359739003108183,"endEq":945.3398501064636,"per":{"SOLUSDT":{"n":16,"win":50,"pf":1.016798956143598,"pnl":1.3803862353735532,"R":0.17575041604627728},"DOGEUSDT":{"n":19,"win":42.10526315789473,"pf":0.9462919154485888,"pnl":-5.95075386611904,"R":-0.5211000743218781},"XRPUSDT":{"n":17,"win":35.294117647058826,"pf":0.6475386985896172,"pnl":-39.51100486052961,"R":-3.742584084795546}}},"2024":{"n":65,"win":44.61538461538462,"pf":1.5286210202125865,"ret":18.929026431865758,"dd":10.915942567935236,"R":21.297300911820425,"fees":13.372207558400357,"fund":14.276183769768691,"endEq":1189.2902643186576,"per":{"SOLUSDT":{"n":19,"win":52.63157894736842,"pf":1.4085310988456348,"pnl":36.22731954695169,"R":3.9866847077442564},"DOGEUSDT":{"n":22,"win":36.36363636363637,"pf":0.907116375218747,"pnl":-13.08945099611774,"R":-0.8406442359111184},"XRPUSDT":{"n":24,"win":45.83333333333333,"pf":2.2931860999100486,"pnl":166.1523957678246,"R":18.15126043998729}}},"2025":{"n":69,"win":50.72463768115942,"pf":1.2037749560269104,"ret":8.381732554640141,"dd":8.44200738983584,"R":8.10842517304548,"fees":15.624686838828039,"fund":7.351967934159236,"endEq":1083.8173255464014,"per":{"SOLUSDT":{"n":20,"win":60,"pf":1.8644823474017815,"pnl":74.14951970071724,"R":7.061177011295118},"DOGEUSDT":{"n":18,"win":61.111111111111114,"pf":1.7111853419653447,"pnl":54.75026882813278,"R":5.62005588346193},"XRPUSDT":{"n":31,"win":38.70967741935484,"pf":0.7439976919079333,"pnl":-53.30424007029156,"R":-4.57280772171157}}},"2026":{"n":56,"win":42.857142857142854,"pf":1.2340677398401125,"ret":9.48648836276269,"dd":11.712764442829425,"R":8.884015445918061,"fees":14.603606174783588,"fund":0.060504571150029274,"endEq":1094.8648836276268,"per":{"SOLUSDT":{"n":19,"win":47.368421052631575,"pf":1.4092199354826354,"pnl":44.33773874072882,"R":4.9551905978112405},"DOGEUSDT":{"n":15,"win":40,"pf":1.1441702935186242,"pnl":13.428733878214622,"R":1.699875119301942},"XRPUSDT":{"n":22,"win":40.909090909090914,"pf":1.1559192063901036,"pnl":21.156162428292568,"R":2.228949728804878}}}}};
+/* ===== GIAO DIỆN: M15 · Phiên Mỹ ===== */
+const orbSt = () => (isReal() ? RB.st : PS) || {};
+function orbHasPos(s) { return isReal() ? (RB.posEx.find(x => x.sym === s) || (RB.st && RB.st.pos[s])) : PS.pos[s]; }
+const orbSide = d => d === 1 ? 'LONG' : d === -1 ? 'SHORT' : '';
+const biasTxt = x => x === 1 ? '<span class=up>▲</span>' : x === -1 ? '<span class=dn>▼</span>' : '<span class=mut>–</span>';
+function orbStatus(s, now) {
+  const D = M[s], P = orbP(), r = orbToday(D, now, P), st = orbSt(), O = st.orb && st.orb[s], pos = orbHasPos(s);
+  const filt = r.bias && r.adx >= P.adxMin, dir = r.bias === 1 ? 'chỉ LONG' : r.bias === -1 ? 'chỉ SHORT' : '';
+  let k, cls = 'b-wait', note = '';
+  if (pos) { const d = pos.d || (pos.amt > 0 ? 1 : -1); k = 'Đang có lệnh'; cls = d === 1 ? 'b-buy' : 'b-sell'; note = orbSide(d); }
+  else if (now < r.o0) { k = 'Chờ phiên'; note = 'đo biên độ lúc ' + vnHM(r.o0); }
+  else if (now < r.o1) { k = 'Đang đo biên độ'; note = 'tới ' + vnHM(r.o1); }
+  else if (O && O.day === r.day) { const sg = (st.sigs || []).filter(x => x.sym === s && x.t >= r.day).slice(-1)[0]; k = 'Xong hôm nay'; note = sg ? 'tín hiệu ' + orbSide(sg.d) + ' lúc ' + vnHM(sg.t + 900) + (sg.skip ? ' (bỏ qua)' : '') : 'đã có tín hiệu'; }
+  else if (r.brk) { k = 'Xong hôm nay'; note = 'đã phá ' + (r.brk.d === 1 ? 'lên' : 'xuống') + ' lúc ' + vnHM(r.brk.t + 900) + (r.brk.d !== r.bias ? ' – ngược/không có xu hướng' : ' – lọc chưa đạt'); }
+  else if (now < r.wEnd && r.nr === 4) { k = 'Chờ phá vỡ'; cls = filt ? (r.bias === 1 ? 'b-buy' : 'b-sell') : 'b-wait'; note = filt ? dir + ' khi nến M15 đóng ' + (r.bias === 1 ? 'trên ' + fmtP(r.H) : 'dưới ' + fmtP(r.L)) : 'lọc chưa đạt (cần H1, H4 cùng chiều + ADX ≥ 25)'; }
+  else { k = 'Xong hôm nay'; note = now < r.wEnd ? 'thiếu nến biên độ' : 'không có phá vỡ hợp lệ'; }
+  return Object.assign(r, { k, cls, note, filt, dir, pos }); }
+function renderSignalsOrb() {
+  const now = Date.now() / 1000, P = orbP(), r0 = orbToday(null, now, P);
+  $('srcWarn').style.display = src && !src.fut ? '' : 'none'; $('srcWarn').textContent = '⚠️ Không vào được Binance Futures từ mạng này – đang dùng dữ liệu SPOT dự phòng. Lệnh thật vẫn cần Futures.';
+  $('sigSub').textContent = (src ? src.label : '…') + ' · M15 · Phiên Mỹ · giờ VN (UTC+7)';
+  const live = now >= r0.o0 && now < r0.wEnd, till = r0.next - now;
+  let h = '<div class="card" id="orbSess"><h3>Phiên Mỹ ' + (live ? 'đang diễn ra' : 'kế tiếp') + '</h3>' +
+    '<div class="row"><span>Đo biên độ (giờ VN)</span><b>' + vnHM(r0.o0) + '–' + vnHM(r0.o1) + '</b></div>' +
+    '<div class="row"><span>Cửa sổ vào lệnh</span><b>' + vnHM(r0.o1 + 900) + '–' + vnHM(r0.wEnd) + '</b></div>' +
+    '<div class="row"><span>' + (live ? 'Phiên hôm nay bắt đầu' : 'Phiên kế') + '</span><b>' + (live ? vnDM(r0.o0) : vnDM(r0.next) + ' · còn ' + Math.floor(till / 3600) + 'h' + String(Math.floor(till % 3600 / 60)).padStart(2, '0')) + '</b></div>' +
+    '<div class="row"><span>Khối lượng<br><span class=small>1 lệnh/lần</span></span><span>' + esc(orbSizeTxt()) + '</span></div></div>';
+  h += cfg.coins.map(s => { const D = M[s], b = base(s);
+    if (!D || !D.bars) return coinRow(s, b, '<span class="badge b-wait">Đang tải…</span>', '');
+    if (D.err && !D.ind) return coinRow(s, b, '<span class="badge b-err">Lỗi</span>', '<div class="cpx">' + esc(D.err) + '</div>');
+    const z = orbStatus(s, now);
+    const rng = z.nr ? (z.nr < 4 ? 'đang đo: ' : 'Biên độ: ') + '<b>H ' + fmtP(z.H) + ' · L ' + fmtP(z.L) + '</b>' : 'Biên độ hôm nay: chưa có';
+    const sub = '<div class="cpx w">' + fmtP(D.price) + ' · ' + rng + '</div><div class="cpx w">H1 ' + biasTxt(z.b1) + ' H4 ' + biasTxt(z.b4) + ' · ADX ' + fmtN(z.adx, 0) + ' → ' + (z.filt ? '<b class="' + (z.bias === 1 ? 'up' : 'dn') + '">' + z.dir + '</b>' : '<span class=mut>không vào</span>') + '</div><div class="cpx orbnote">' + esc(z.note) + '</div>';
+    return coinRow(s, b, '<span class="badge ' + z.cls + '">' + z.k + '</span>', sub); }).join('') || '<div class="card small">Chưa có coin – chọn trong Cài đặt.</div>';
+  $('coinList').innerHTML = h;
+  const sigs = ((isReal() ? (RB.st && RB.st.sigs) : PS.sigs) || []).slice(-12).reverse();
+  $('sigHist').innerHTML = sigs.length ? sigs.map(s => '<div class="hist"><span><span class="side ' + (s.d === 1 ? 'L">LONG' : 'S">SHORT') + '</span> <b>' + base(s.sym) + '</b> ' + (s.score === 'ORB' ? 'phá ' + fmtP(s.d === 1 ? s.H : s.L) : s.score + '/8') + '</span><span class="small" style="text-align:right">' + vnDM(s.t + (s.score === 'ORB' ? 900 : SG().tfSec)) + '<br>' + esc(s.skip || (cfg.trade === 'auto' ? 'đã vào lệnh' : 'tín hiệu')) + '</span></div>').join('')
+    : '<div class="small">Chưa có tín hiệu kể từ khi bật bot. Bot chỉ xét từ ' + vnHM(r0.o1 + 900) + ' tới ' + vnHM(r0.wEnd) + ' (giờ VN), mỗi coin tối đa 1 lệnh/ngày.</div>'; }
+function renderDetailOrb(fit) {
+  const s = detailSym, D = M[s]; $('dName').textContent = base(s) + '/USDT · M15'; $('condH').textContent = 'M15 · Phiên Mỹ (giờ VN, UTC+7)';
+  if (!D || !D.ind) { $('dPx').textContent = 'Đang tải…'; return; }
+  const now = Date.now() / 1000, z = orbStatus(s, now), P = orbP(), I = D.ind, i = D.last; $('dPx').textContent = fmtP(D.price) + ' · ' + (src ? src.label : '');
+  $('dBadge').className = 'badge ' + z.cls; $('dBadge').textContent = z.k;
+  if (cs) { const bars = D.bars.slice(-300); cs.setData(bars.map(b => ({ time: b.t + TZ, open: b.o, high: b.h, low: b.l, close: b.c }))); stl.setData([]);
+    const sigs = ((isReal() ? (RB.st && RB.st.sigs) : PS.sigs) || []).filter(x => x.sym === s && x.t >= bars[0].t);
+    cs.setMarkers(sigs.map(x => ({ time: x.t + TZ, position: x.d === 1 ? 'belowBar' : 'aboveBar', color: x.skip ? '#8b94a7' : x.d === 1 ? '#16c784' : '#f6465d', shape: x.d === 1 ? 'arrowUp' : 'arrowDown', text: x.d === 1 ? 'LONG' : 'SHORT' })));
+    for (const l of posLines) cs.removePriceLine(l); posLines = [];
+    if (z.nr) for (const [v, t] of [[z.H, 'Biên độ H'], [z.L, 'Biên độ L']]) posLines.push(cs.createPriceLine({ price: v, color: '#f0b90b', lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: t }));
+    const p = isReal() ? RB.st && RB.st.pos[s] : PS.pos[s];
+    if (p) for (const [v, c, t] of [[p.e, '#8b94a7', 'Vào'], [p.sl, '#f6465d', 'SL'], [p.t1, '#16c784', 'TP1 2R'], [p.liq, '#ff4d6d', 'Thanh lý']].filter(x => x[0])) posLines.push(cs.createPriceLine({ price: v, color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t }));
+    if (fit) chart.timeScale().setVisibleLogicalRange({ from: bars.length - 100, to: bars.length + 3 }); }
+  const tr = (a, b) => '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>';
+  $('dConds').innerHTML = tr('Trạng thái', '<b>' + z.k + '</b><br><span class=small>' + esc(z.note) + '</span>') +
+    tr('Biên độ ' + vnHM(z.o0) + '–' + vnHM(z.o1), z.nr ? 'H ' + fmtP(z.H) + ' · L ' + fmtP(z.L) + (z.nr < 4 ? ' (đang đo ' + z.nr + '/4 nến)' : '') : 'chưa có') +
+    tr('Xu hướng H1 (EMA50/200)', biasTxt(z.b1) + ' ' + (z.b1 === 1 ? 'tăng' : z.b1 === -1 ? 'giảm' : 'không rõ')) + tr('Xu hướng H4 (giá/EMA50/200)', biasTxt(z.b4) + ' ' + (z.b4 === 1 ? 'tăng' : z.b4 === -1 ? 'giảm' : 'không rõ')) +
+    tr('ADX(14) H1', fmtN(z.adx, 1) + (z.adx >= P.adxMin ? ' ✓' : ' ✗ < 25')) + tr('ATR14 M15', fmtP(I.atr14[i]) + ' (' + fmtPct(I.atr14[i] / D.bars[i].c) + ')') +
+    tr('SL dự kiến', 'xa hơn giữa vùng và 1,2×ATR, tối thiểu 1,2%') + tr('Phiên kế', vnDM(z.next));
+  const mk = D.mkt || {}, fr = mk.fundNow;
+  $('dInfo').innerHTML = [['Funding hiện tại', fr == null ? '—' : (fr * 100).toFixed(4) + '%'], ['Đòn bẩy · thanh lý ước tính', 'x' + P.lev + ' isolated · ~' + fmtPct(1 / P.lev - P.mmr) + ' ngược chiều'], ['Nến M15 đóng gần nhất', vnDM(D.bars[D.last].t + 900)]].map(r => tr(r[0], r[1])).join('');
+  const p = isReal() ? RB.st && RB.st.pos[s] : PS.pos[s]; $('dPos').style.display = p ? '' : 'none'; if (p) $('dPos').innerHTML = '<h3>Lệnh đang mở</h3>' + posHtml(s, p, true); }
+function renderSettingsOrb() {
+  const on = isOrb(); $('orbBox').style.display = on ? '' : 'none'; $('riskBox').style.display = on ? 'none' : ''; for (const id of ['rowRisk', 'rowLev', 'rowMax', 'rowDay']) $(id).style.display = on ? 'none' : ''; $('coinAdd').style.display = on ? 'none' : '';
+  if (!on) return;
+  for (const b of document.querySelectorAll('#orbSizeSeg button')) b.classList.toggle('on', b.dataset.v === cfg.orbSize);
+  for (const [id, k] of [['fOrbMargin', 'orbMargin'], ['fOrbLev', 'orbLev'], ['fOrbRisk', 'orbRisk'], ['fOrbDay', 'orbDayLoss']]) if (document.activeElement !== $(id)) $(id).value = cfg[k];
+  const full = cfg.orbSize !== 'risk'; $('rowOrbMargin').style.display = full ? '' : 'none'; $('rowOrbRisk').style.display = full ? 'none' : '';
+  const P = orbP(), liqPct = (1 / P.lev - P.mmr) * 100;
+  $('orbSizeNote').innerHTML = full ? 'Mỗi lệnh dùng ký quỹ <b>' + fmtN(cfg.orbMargin, 0) + '$ × ' + cfg.orbLev + ' = ' + fmtN(cfg.orbMargin * cfg.orbLev, 0) + '$</b> giá trị vị thế. Nếu số dư khả dụng nhỏ hơn ký quỹ (+ đệm phí) → dùng số dư khả dụng trừ đệm.'
+    : 'Khối lượng tính để nếu chạm SL chỉ mất <b>' + cfg.orbRisk + '%</b> vốn (vd 50$ → ' + fmtN(50 * cfg.orbRisk / 100, 2) + '$). Đòn bẩy x' + cfg.orbLev + ' chỉ để giảm ký quỹ.';
+  $('orbWarn').style.display = full ? '' : 'none'; $('orbWarn').innerHTML = ORB_WARN.replace('{L}', cfg.orbLev);
+  $('orbLiqNote').textContent = 'Trước khi vào lệnh bot kiểm tra SL nằm trước giá thanh lý ít nhất ' + (P.liqBuf * 100) + '% (isolated x' + P.lev + ' → thanh lý khi giá đi ngược ~' + liqPct.toFixed(1) + '%, MMR lấy từ sàn hoặc mặc định 1%). Không đạt → bỏ lệnh và ghi lý do vào nhật ký. SL của backtest 12 tháng: trung bình ~1,5%, lớn nhất 3,12%.';
+  $('chips').innerHTML = ORB_COINS.map(s => { const sel = cfg.coins.includes(s); return '<button class="chip tog' + (sel ? ' sel' : '') + '" data-tog="' + s + '">' + (sel ? '✓ ' : '+ ') + base(s) + (s === 'XRPUSDT' ? ' <span class="small">(backtest lỗ)</span>' : '') + '</button>'; }).join('');
+  $('addMsg').textContent = 'M15 · Phiên Mỹ chỉ kiểm chứng trên SOL, DOGE (XRP chọn được nhưng backtest không lời).'; }
+function orbToggleCoin(s) { if (!ORB_COINS.includes(s)) return; const has = cfg.coins.includes(s);
+  if (has && cfg.coins.length <= 1) return toast('Cần ít nhất 1 coin');
+  if (has && orbHasPos(s)) return toast('Đang có lệnh ' + base(s) + ' – đóng lệnh trước');
+  cfg.coins = has ? cfg.coins.filter(x => x !== s) : ORB_COINS.filter(x => x === s || cfg.coins.includes(x)); saveCfg(); log('Coin M15 · Phiên Mỹ: ' + cfg.coins.map(base).join(', '));
+  if (!has) loadMarket(s, true).then(() => { liveConnect(); renderAll(); }); else { liveConnect(); renderAll(); } }
+/* Backtest hiển thị (số liệu từ ../backtest-m5pro/REPORT.md, phí taker 0,05% + trượt giá 0,02%/chiều + funding) */
+function renderBTOrb() {
+  $('btH').textContent = 'Backtest M15 · Phiên Mỹ (đã trừ phí, trượt giá & funding)';
+  const tr = (a, b, c, d, e) => '<tr><td>' + a + '</td><td>' + b + '</td><td>' + c + '</td><td>' + d + '</td><td>' + e + '</td></tr>';
+  let h = '<div class="warn" style="margin-bottom:10px">Out-of-sample 01/2026→12/2026 (SOL+DOGE+XRP, rủi ro 1%): PF 1,50, thắng 43%, ~6 lệnh/tháng, lãi ~+22%, sụt tối đa 10%; 7/8 quý dương. <b>Chưa đạt ý nghĩa thống kê (t = 1,46)</b> – có thể là may. Nên chạy Giả lập/Testnet vài tháng trước khi dùng tiền thật.</div>';
+  h += '<table class="bt"><tr><th>SOL + DOGE · vốn 50$</th><th>Lệnh</th><th>Lãi/lỗ</th><th>Thấp nhất</th><th>Lệnh lỗ nặng nhất</th></tr>' +
+    tr('Full 50$ × 20 · 12 tháng', '60', '<span class=up>+222,77$</span>', '29,14$', '<span class=dn>−29,77$</span>') + tr('Full 50$ × 20 · 3 tháng', '17', '<span class=dn>−24,11$</span>', '25,89$', '<span class=dn>−29,77$</span>') +
+    tr('Full 50$ × 20 · 7 ngày', '1', '<span class=dn>−29,77$</span>', '20,23$', '<span class=dn>−29,77$</span>') + tr('Rủi ro 1% · 12 tháng', '60', '<span class=up>+9,74$</span>', '49,27$', '<span class=dn>−0,68$</span>') + tr('Rủi ro 1% · 3 tháng', '17', '<span class=up>+2,43$</span>', '49,46$', '<span class=dn>−0,60$</span>') + '</table>';
+  h += '<div class="small" style="margin-top:6px">Full x20 lãi 12 tháng chủ yếu nhờ vài lệnh thắng lớn; sụt giảm có lúc 85$ (hơn cả vốn ban đầu). Thêm XRP: 12 tháng full x20 lỗ −38,95$, có lúc chỉ còn 3,67$. Mã tín hiệu trong app đã đối chiếu khớp 24/24 lệnh SOL+DOGE 3 tháng gần nhất với backtest.</div>';
+  h += '<div id="btLive" style="margin-top:12px"></div><button class="btn full" id="btRun" style="margin-top:10px">Chạy backtest ~90 ngày gần nhất trên máy</button><div class="small" style="margin-top:6px">Tải nến M15/H1/H4 từ Binance cho coin đang chọn, dùng đúng cài đặt khối lượng hiện tại, vốn bắt đầu = vốn giả lập (' + fmtN(cfg.cap, 0) + '$); chưa tính funding.</div>';
+  $('btBox').innerHTML = h; }
+async function runBTLiveOrb() {
+  const btn = $('btRun'), out = $('btLive'); btn.disabled = true; const P = orbP(), data = {}, t0 = Date.now(), prog = {};
+  const bsrc = src && src.fut && cfg.acct !== 'testnet' ? src : await (async () => { try { await getJ(MKT.futures.rest + '/fapi/v1/time', 1); return MKT.futures; } catch (e) { return MKT.spot; } })();
+  const lim = bsrc.fut ? 1500 : 1000, now = Math.floor(Date.now() / 1000), from = now - 90 * 86400;
+  async function hist(s, tf, sec, start) { let all = [], st = start * 1000; for (;;) { const r = (await getJ(bsrc.rest + bsrc.kl + '?symbol=' + s + '&interval=' + tf + '&limit=' + lim + '&startTime=' + st)).map(kmap); if (!r.length) break;
+      all = all.concat(r); st = r[r.length - 1].t * 1000 + 1; if (tf === '15m') { prog[s] = all.length; out.innerHTML = '<div class="small">Đang tải ' + Object.entries(prog).map(([k, n]) => base(k) + ' ' + n).join(' · ') + '</div>'; } if (r.length < lim) break; await sleep(120); } return all.filter(b => b.t + sec <= now); }
+  try { await Promise.all(cfg.coins.map(async s => { const m = await hist(s, '15m', 900, from - 4 * 86400), h1 = await hist(s, '1h', 3600, from - 70 * 86400), h4 = await hist(s, '4h', 14400, from - 260 * 86400);
+      data[s] = { bars: m, ind: orbInd(m, h1, h4), last: m.length - 1 }; }));
+    const st = newBotState(+cfg.cap); st.orb = {}; for (const s in data) { const k = data[s].bars.findIndex(b => b.t >= from); st.orb[s] = { lt: data[s].bars[Math.max(0, k - 1)].t, day: null, lastSigT: null, vt: null }; st.lastT[s] = st.orb[s].lt; }
+    for (const s in data) { const D = data[s], k = D.bars.findIndex(b => b.t >= from), sub = Object.assign({}, D, { last: k - 1 }); const tmp = { pos: {}, lastT: {}, sigs: [], orb: { [s]: { lt: -Infinity, day: null, lastSigT: null, vt: null } } }; runOrb(tmp, { [s]: sub }, P, { shadow: true }); st.orb[s] = tmp.orb[s]; }
+    runOrb(st, data, P, { trade: true }); const S = botStats(st);
+    out.innerHTML = '<div class="sec" style="margin-top:0">Chạy trên máy · ' + esc(bsrc.label) + ' · ' + cfg.coins.map(base).join('+') + ' · từ ' + vnDM(from).slice(0, 5) + ' · ' + esc(orbSizeTxt()) + ' · ' + Math.round((Date.now() - t0) / 1000) + 's</div>' +
+      (S.n ? '<div class="row"><span>' + fmtN(cfg.cap, 0) + ' $ →</span><b class="' + (st.eq >= cfg.cap ? 'up' : 'dn') + '">' + fmtN(st.eq, 2) + ' $ (' + (S.ret >= 0 ? '+' : '') + fmtN(S.ret, 1) + '%)</b></div><div class="row"><span>Số lệnh · thắng</span><span>' + S.n + ' · ' + fmtN(S.win, 0) + '%</span></div><div class="row"><span>Profit factor</span><span>' + fmtN(S.pf) + '</span></div><div class="row"><span>Sụt giảm tối đa</span><span>' + fmtN(S.dd, 1) + '%</span></div><div class="row"><span>Lệnh lỗ nặng nhất</span><span>' + sgn$(Math.min(...st.closed.map(c => c.pnl))) + '</span></div><div class="row"><span>Phí đã trừ</span><span>' + fmtN(S.fees, 2) + ' $</span></div>' +
+        '<table class="bt" style="margin-top:8px"><tr><th>Coin</th><th>Vào (VN)</th><th>Kết quả</th><th>$</th></tr>' + st.closed.slice(-12).reverse().map(c => '<tr><td>' + base(c.sym) + ' ' + (c.d === 1 ? 'L' : 'S') + '</td><td>' + vnDM(c.t) + '</td><td>' + esc(c.status) + '</td><td class="' + (c.pnl >= 0 ? 'up' : 'dn') + '">' + fmtN(c.pnl, 2) + '</td></tr>').join('') + '</table>'
+        : '<div class="small">Không có lệnh trong 90 ngày.</div>') + (st.sigs.filter(x => x.skip).length ? '<div class="small" style="margin-top:6px">Tín hiệu bị bỏ: ' + st.sigs.filter(x => x.skip).length + ' (vd: ' + esc(st.sigs.filter(x => x.skip)[0].skip) + ')</div>' : '');
+  } catch (e) { out.innerHTML = '<div class="small dn">Lỗi backtest: ' + esc(e.message) + '</div>'; }
+  btn.disabled = false; }
 /* ===== GIAO DIỆN ===== */
 const COLORS = { BTC: '#f7931a', ETH: '#627eea', SOL: '#9945ff', BNB: '#f0b90b', XRP: '#23292f', DOGE: '#c2a633' };
 const COND = ['SuperTrend (10, 3)', 'UT Bot (ATR10, key 1)', 'Cấu trúc SMC swing 50', 'Squeeze Momentum: động lượng tăng dần', 'Squeeze Momentum: đã bung (không nén)', 'WaveTrend 10/21 (chưa quá ±53)', 'MACD 12/26/9 histogram', 'ADX > 20 + DI cùng hướng'];
@@ -806,14 +1162,14 @@ function renderHome() {
   const cl = (x, el) => { $(el).textContent = x == null ? '—' : sgn$(x); $(el).className = x == null ? '' : x >= 0 ? 'up' : 'dn'; };
   cl(V.day, 'pnlDay'); cl(V.week, 'pnlWeek');
   const w = V.closed.filter(c => c.pnl > 0).length; $('winRate').textContent = V.closed.length ? fmtN(w / V.closed.length * 100, 1) + '%' : '—'; $('nTrades').textContent = V.closed.length + ' / ' + V.open;
-  $('homeSub').textContent = SG().name + ' · ' + (cfg.trade === 'auto' ? 'Tự vào lệnh' : 'Chỉ báo tín hiệu') + ' · rủi ro ' + cfg.risk + '% · ' + cfg.maxLev + 'x · tối đa ' + cfg.maxPos + ' lệnh';
+  $('homeSub').textContent = SG().name + ' · ' + (cfg.trade === 'auto' ? 'Tự vào lệnh' : 'Chỉ báo tín hiệu') + ' · ' + (isOrb() ? orbSizeTxt() + ' · 1 lệnh/lần' : 'rủi ro ' + cfg.risk + '% · ' + cfg.maxLev + 'x · tối đa ' + cfg.maxPos + ' lệnh');
   const b = $('botBtn'); b.classList.toggle('on', cfg.botOn); b.classList.toggle('real', cfg.botOn && cfg.acct === 'real');
   $('botTxt').textContent = cfg.botOn ? 'BOT ĐANG CHẠY – chạm để tắt' : 'BẬT BOT';
   const kw = $('keepWarn'); kw.style.display = cfg.botOn || real ? '' : 'none';
   kw.innerHTML = '⚠️ <b>Giữ Safari mở ở màn hình trước, màn hình luôn sáng và cắm sạc.</b> iPhone ngủ/khoá màn hình hoặc chuyển app → bot ngừng kiểm tra (giả lập sẽ chạy bù khi mở lại; ' + (real ? 'lệnh thật chỉ vào khi app đang mở – SL/TP đã đặt trên sàn vẫn bảo vệ vị thế).' : 'chế độ thật thì SL/TP nằm trên sàn).') +
     '<br>Màn hình luôn sáng: ' + ({ on: '✅ đang giữ sáng', off: cfg.botOn ? '❌ chưa giữ – chạm vào màn hình' : '—', denied: '❌ bị từ chối – vào Cài đặt iPhone › Màn hình › Tự động khoá: Không bao giờ', unsupported: '❌ iOS < 16.4 – đặt Tự động khoá: Không bao giờ' }[wakeState]);
   const P = botP(), dw = $('dayWarn'); let dayPaused = real ? RB.st && RB.st.day && RB.st.day.paused : PS.day && PS.day.paused && PS.day.key === dayKeyOf(Date.now() / 1000, TZ);
-  dw.style.display = dayPaused ? '' : 'none'; dw.innerHTML = '🛑 Đã chạm giới hạn lỗ ngày ' + cfg.dayLoss + '% → bot dừng vào lệnh mới tới hết ngày (00:00).';
+  dw.style.display = dayPaused ? '' : 'none'; dw.innerHTML = '🛑 Đã chạm giới hạn lỗ ngày ' + dayLossTxt() + ' → bot dừng vào lệnh mới tới hết ngày (00:00).';
   const re = $('realErr'); const em = real ? (RB.err || RB.syncErr) : null; re.style.display = em ? '' : 'none'; re.textContent = em ? '❗ ' + em : '';
   renderEq(V); renderHeart(); }
 function renderHeart() {
@@ -836,6 +1192,7 @@ function renderEq(V) {
 function coinScore(D) { if (!D || !D.ind || D.last < 1) return null; const i = D.last, I = D.ind; const L = I.sL[i], S = I.sS[i], d = L > S ? 1 : S > L ? -1 : 0;
   return { i, L, S, d, sc: Math.max(L, S), c: I.conds[i], trend: I.htfL[i] ? 1 : I.htfS[i] ? -1 : 0, adx: I.adx[i] }; }
 function renderSignals() {
+  if (isOrb()) return renderSignalsOrb();
   const P = botP(); $('srcWarn').style.display = src && !src.fut ? '' : 'none'; $('srcWarn').textContent = '⚠️ Không vào được Binance Futures từ mạng này – đang dùng dữ liệu SPOT dự phòng (không có funding/OI). Lệnh thật vẫn cần Futures.';
   $('sigSub').textContent = (src ? src.label : '…') + ' · ' + TFL(SG().tf) + ' · điểm /8 · lọc EMA200 ' + TFL(SG().htf);
   $('coinList').innerHTML = cfg.coins.map(s => { const D = M[s], k = coinScore(D), b = base(s);
@@ -860,7 +1217,7 @@ function buildChart() {
   stl = chart.addLineSeries({ lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   new ResizeObserver(() => chart && chart.applyOptions({ width: el.clientWidth, height: el.clientHeight })).observe(el); posLines = []; }
 function renderDetail(fit) {
-  const s = detailSym, D = M[s]; if (!s) return; $('dName').textContent = base(s) + '/USDT · ' + TFL(SG().tf); $('condH').textContent = '8 điều kiện (nến ' + TFL(SG().tf) + ' đã đóng)';
+  const s = detailSym, D = M[s]; if (!s) return; if (isOrb()) return renderDetailOrb(fit); $('dName').textContent = base(s) + '/USDT · ' + TFL(SG().tf); $('condH').textContent = '8 điều kiện (nến ' + TFL(SG().tf) + ' đã đóng)';
   if (!D || !D.ind) { $('dPx').textContent = 'Đang tải…'; return; }
   const k = coinScore(D), P = botP(); $('dPx').textContent = fmtP(D.price) + ' · ' + (src ? src.label : '');
   const ok = k.sc >= P.thr && k.d === k.trend; $('dBadge').className = 'badge ' + (k.d === 1 && ok ? 'b-buy' : k.d === -1 && ok ? 'b-sell' : 'b-wait'); $('dBadge').textContent = (k.d === 1 ? 'MUA ' : k.d === -1 ? 'BÁN ' : 'CHỜ ') + k.sc + '/8';
@@ -885,8 +1242,8 @@ function posHtml(s, p, compact) {
   const D = M[s], px = D && D.price || p.e, up = p.d * (px - p.e) * p.qty, rr = p.risk$ ? up / p.risk$ : 0;
   return '<div class="hd"><span class="side ' + (p.d === 1 ? 'L">LONG' : 'S">SHORT') + ' ' + (p.lev || cfg.maxLev) + 'x</span><b style="font-size:17px">' + base(s) + '</b><span class="grow"></span><span class="pnl ' + (up >= 0 ? 'up' : 'dn') + '">' + sgn$(up) + '</span></div>' +
     '<div class="g3"><div><span>Giá vào</span>' + fmtP(p.e) + '</div><div><span>Giá hiện tại</span>' + fmtP(px) + '</div><div><span>Khối lượng</span>' + fmtN(p.qty, p.qty < 10 ? 4 : 1) + '</div>' +
-    '<div><span>SL ' + (p.half ? '(hoà vốn)' : '') + '</span>' + fmtP(p.sl) + '</div><div><span>TP1 1,5R ' + (p.half ? '✓' : '') + '</span>' + fmtP(p.t1) + '</div>' + (p.t2 ? '<div><span>TP2 3R</span>' + fmtP(p.t2) + '</div>' : '<div><span>Phần còn lại</span>trailing ' + (botP().trailK || '') + '×ATR</div>') +
-    '<div><span>Giá trị</span>' + fmtN(p.qty * px, 0) + ' $</div><div><span>R hiện tại</span>' + fmtN(rr, 2) + 'R</div><div><span>Vào lúc</span>' + dmy(p.t * 1000) + '</div></div>' +
+    '<div><span>SL ' + (p.half ? (p.orb ? '(hoà vốn/trailing)' : '(hoà vốn)') : '') + '</span>' + fmtP(p.sl) + '</div><div><span>' + (p.orb ? 'TP1 2R 50% ' : 'TP1 1,5R ') + (p.half ? '✓' : '') + '</span>' + fmtP(p.t1) + '</div>' + (p.t2 ? '<div><span>TP2 3R</span>' + fmtP(p.t2) + '</div>' : '<div><span>Phần còn lại</span>trailing ' + (botP().trailK || '') + '×ATR</div>') +
+    '<div><span>Giá trị</span>' + fmtN(p.qty * px, 0) + ' $</div><div><span>R hiện tại</span>' + fmtN(rr, 2) + 'R</div><div><span>Vào lúc</span>' + dmy(p.t * 1000) + '</div>' + (p.orb ? '<div><span>Ký quỹ</span>' + fmtN(p.margin, 2) + ' $</div><div><span>Thanh lý ~</span>' + fmtP(p.liq) + '</div><div><span>Đóng muộn nhất</span>' + vnDM(p.holdEnd) + '</div>' : '') + '</div>' +
     (compact ? '' : '<button class="btn red full" data-close="' + s + '">Đóng lệnh này</button>'); }
 function renderOrders() {
   const real = isReal(); $('ordSub').textContent = real ? ENV[cfg.acct].name + (RB.lastSync ? ' · đồng bộ ' + hhmmss(RB.lastSync) : ' · chưa kết nối') : 'Giả lập (paper) – không phải tiền thật';
@@ -906,8 +1263,8 @@ function renderSettings() {
   for (const b of document.querySelectorAll('#acctSeg button')) { b.classList.toggle('on', b.dataset.v === cfg.acct); b.classList.toggle('real', b.dataset.v === 'real'); }
   for (const b of document.querySelectorAll('#tradeSeg button')) b.classList.toggle('on', b.dataset.v === cfg.trade);
   for (const b of document.querySelectorAll('#stratSeg button')) b.classList.toggle('on', b.dataset.v === cfg.strat);
-  $('stratNote').innerHTML = esc(SG().desc) + (cfg.strat === 'v5' ? ' <b>Đã kiểm chứng trên SOL, DOGE, XRP</b>; coin khác chưa kiểm chứng.' : ' <span class=dn>Lỗ sau phí trên toàn lịch sử – chỉ để so sánh.</span>');
-  $('acctNote').innerHTML = cfg.acct === 'paper' ? 'Mô phỏng trong trình duyệt, không cần API key, không đặt lệnh thật.' : cfg.acct === 'testnet' ? 'Đặt lệnh thật trên <b>testnet.binancefuture.com</b> (tiền ảo). Key testnet tạo ở trang testnet, khác key Binance thật.' : '<b style="color:#ff8090">Đặt lệnh bằng TIỀN THẬT trên Binance Futures.</b> Rủi ro ' + cfg.risk + '%/lệnh · ' + cfg.maxLev + 'x · lỗ ngày tối đa ' + cfg.dayLoss + '% · tối đa ' + cfg.maxPos + ' lệnh.';
+  $('stratNote').innerHTML = esc(SG().desc) + (isOrb() ? ' <b>Kiểm chứng trên SOL, DOGE</b> (OOS 2026 PF 1,5, chưa đạt ý nghĩa thống kê). Giờ cố định theo backtest, không đổi theo giờ mùa hè/đông của Mỹ.' : cfg.strat === 'v5' ? ' <b>Đã kiểm chứng trên SOL, DOGE, XRP</b>; coin khác chưa kiểm chứng.' : ' <span class=dn>Lỗ sau phí trên toàn lịch sử – chỉ để so sánh.</span>');
+  $('acctNote').innerHTML = cfg.acct === 'paper' ? 'Mô phỏng trong trình duyệt, không cần API key, không đặt lệnh thật.' : cfg.acct === 'testnet' ? 'Đặt lệnh thật trên <b>testnet.binancefuture.com</b> (tiền ảo). Key testnet tạo ở trang testnet, khác key Binance thật.' : '<b style="color:#ff8090">Đặt lệnh bằng TIỀN THẬT trên Binance Futures.</b> ' + (isOrb() ? orbSizeTxt() + ' · 1 lệnh/lần' : 'Rủi ro ' + cfg.risk + '%/lệnh · ' + cfg.maxLev + 'x · tối đa ' + cfg.maxPos + ' lệnh') + ' · lỗ ngày tối đa ' + dayLossTxt() + '.';
   $('keyBox').style.display = isReal() ? '' : 'none';
   if (isReal()) { const k = store.get('v4_keys_' + cfg.acct, null); $('keyWhere').innerHTML = cfg.acct === 'testnet' ? 'Mở <b>testnet.binancefuture.com</b> → đăng nhập → tab API Key (cuối trang) → copy API Key &amp; Secret.' : 'Binance → Tài khoản → <b>Quản lý API</b> → Tạo API → "System generated" (HMAC).';
     if (document.activeElement !== $('apiKey')) $('apiKey').value = k ? k.key : ''; if (document.activeElement !== $('apiSec')) $('apiSec').value = k ? k.secret : '';
@@ -915,12 +1272,12 @@ function renderSettings() {
   $('tradeNote').textContent = cfg.trade === 'auto' ? 'Bot tự vào lệnh khi có tín hiệu (' + (cfg.acct === 'paper' ? 'giả lập' : ENV[cfg.acct].name) + ').' : 'Chỉ báo tín hiệu (kêu bíp + ghi nhật ký), không vào lệnh.';
   for (const [id, k] of [['fRisk', 'risk'], ['fLev', 'maxLev'], ['fDay', 'dayLoss'], ['fMax', 'maxPos'], ['fCap', 'cap']]) if (document.activeElement !== $(id)) $(id).value = cfg[k];
   $('chips').innerHTML = cfg.coins.map(s => '<span class="chip">' + base(s) + '<button data-rm="' + s + '">×</button></span>').join('');
-  $('srcLbl').textContent = src ? src.label : '—'; }
+  $('srcLbl').textContent = src ? src.label : '—'; renderSettingsOrb(); }
 function modal(html) { $('mbox').innerHTML = html; $('modal').classList.add('on'); }
 function closeModal() { $('modal').classList.remove('on'); }
 function askReal() {
   return new Promise(res => { modal('<h2 style="color:#ff8090">Dùng TIỀN THẬT?</h2><p>Bot sẽ tự đặt lệnh Futures bằng tiền thật trên tài khoản Binance của bạn với cài đặt:</p>' +
-    '<div class="card" style="background:#1b2130"><div class="row"><span>Chiến lược</span><b>' + SG().name + '</b></div><div class="row"><span>Rủi ro mỗi lệnh</span><b>' + cfg.risk + '% vốn</b></div><div class="row"><span>Đòn bẩy tối đa</span><b>' + cfg.maxLev + 'x (Isolated)</b></div><div class="row"><span>Lỗ tối đa mỗi ngày</span><b>' + cfg.dayLoss + '% → dừng bot</b></div><div class="row"><span>Số lệnh mở tối đa</span><b>' + cfg.maxPos + '</b></div></div>' +
+    '<div class="card" style="background:#1b2130"><div class="row"><span>Chiến lược</span><b>' + SG().name + '</b></div>' + (isOrb() ? '<div class="row"><span>Khối lượng</span><b>' + orbSizeTxt() + '</b></div><div class="row"><span>Đòn bẩy</span><b>' + cfg.orbLev + 'x (Isolated)</b></div>' : '<div class="row"><span>Rủi ro mỗi lệnh</span><b>' + cfg.risk + '% vốn</b></div><div class="row"><span>Đòn bẩy tối đa</span><b>' + cfg.maxLev + 'x (Isolated)</b></div>') + '<div class="row"><span>Lỗ tối đa mỗi ngày</span><b>' + dayLossTxt() + (dayLossTxt() === 'tắt' ? '' : ' → dừng bot') + '</b></div><div class="row"><span>Số lệnh mở tối đa</span><b>' + (isOrb() ? 1 : cfg.maxPos) + '</b></div></div>' + (isOrb() && cfg.orbSize !== 'risk' ? '<div class="warn red">' + ORB_WARN.replace('{L}', cfg.orbLev) + '</div>' : '') +
     '<p class="small">Kết quả quá khứ không đảm bảo tương lai. Bạn có thể mất tiền. Hãy chạy thử Testnet trước.</p><label style="display:flex;gap:10px;align-items:center;margin:10px 0 14px;font-size:15px"><input type="checkbox" id="agree" style="width:22px;height:22px"> Tôi hiểu rủi ro và đồng ý</label>' +
     '<div style="display:flex;gap:8px"><button class="btn" id="mNo" style="flex:1">Huỷ</button><button class="btn red" id="mYes" style="flex:1" disabled>Xác nhận tiền thật</button></div>');
     $('agree').onchange = () => $('mYes').disabled = !$('agree').checked; $('mNo').onclick = () => { closeModal(); res(false); }; $('mYes').onclick = () => { closeModal(); res(true); }; }); }
@@ -938,6 +1295,7 @@ function btTable(R) { const f = (x, d = 2) => x == null ? '—' : fmtN(x, d); co
     (R.per ? '<table class="bt" style="margin-top:8px"><tr><th>Coin (từ)</th><th>Lệnh</th><th>Thắng</th><th>PF</th><th>R</th></tr>' + R.per.map(p => '<tr><td>' + base(p.sym) + ' <span class=mut>' + (p.from || '').slice(2, 7) + '</span></td><td>' + p.n + '</td><td>' + f(p.win, 0) + '%</td><td>' + f(p.pf) + '</td><td class="' + (p.R >= 0 ? 'up' : 'dn') + '">' + f(p.R, 1) + '</td></tr>').join('') + '</table>' : '') +
     (R.years ? '<table class="bt" style="margin-top:8px"><tr><th>Năm</th><th>Lệnh</th><th>Thắng</th><th>R</th><th>$</th></tr>' + Object.entries(R.years).map(([y, v]) => '<tr><td>' + y + '</td><td>' + v.n + '</td><td>' + f(v.w / v.n * 100, 0) + '%</td><td class="' + (v.R >= 0 ? 'up' : 'dn') + '">' + f(v.R, 1) + '</td><td>' + fmtN(v.pnl, 0) + '</td></tr>').join('') + '</table>' : ''); }
 function renderBT() {
+  if (isOrb()) return renderBTOrb();
   let h; const tr = (lbl, S) => '<tr><td>' + lbl + '</td><td>' + S.n + '</td><td>' + fmtN(S.win, 0) + '%</td><td>' + fmtN(S.pf) + '</td><td class="' + (S.ret >= 0 ? 'up' : 'dn') + '">' + (S.ret >= 0 ? '+' : '') + fmtN(S.ret, 1) + '%</td><td>' + fmtN(S.dd, 1) + '%</td></tr>';
   if (cfg.strat === 'v5') { const R = BT_V5, C3 = ['SOLUSDT', 'DOGEUSDT', 'XRPUSDT'];
     $('btH').textContent = 'Backtest chiến lược Mới (H4 + D1, đã trừ phí & funding)';
@@ -978,7 +1336,7 @@ function renderLive() { if (tab === 'home' && !detailSym) renderHome(); else if 
 async function refreshAll(full) { await Promise.all(cfg.coins.map(s => loadMarket(s, full))); liveConnect(); renderAll(); }
 function bind() {
   for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => showTab(b.dataset.t);
-  $('botBtn').onclick = async () => { if (!cfg.botOn && cfg.acct === 'real') { const ok = await new Promise(r => { modal('<h2>Bật bot TIỀN THẬT?</h2><p>Rủi ro ' + cfg.risk + '%/lệnh · ' + cfg.maxLev + 'x · lỗ ngày tối đa ' + cfg.dayLoss + '% · tối đa ' + cfg.maxPos + ' lệnh · ' + (cfg.trade === 'auto' ? 'tự vào lệnh' : 'chỉ báo tín hiệu') + '.</p><p class="small">Giữ Safari mở, màn hình sáng, cắm sạc.</p><div style="display:flex;gap:8px"><button class="btn" id="mNo" style="flex:1">Huỷ</button><button class="btn red" id="mYes" style="flex:1">Bật</button></div>'); $('mNo').onclick = () => { closeModal(); r(false); }; $('mYes').onclick = () => { closeModal(); r(true); }; }); if (!ok) return; }
+  $('botBtn').onclick = async () => { if (!cfg.botOn && cfg.acct === 'real') { const ok = await new Promise(r => { modal('<h2>Bật bot TIỀN THẬT?</h2><p>' + SG().name + ' · ' + (isOrb() ? orbSizeTxt() + ' · 1 lệnh/lần' : 'Rủi ro ' + cfg.risk + '%/lệnh · ' + cfg.maxLev + 'x · tối đa ' + cfg.maxPos + ' lệnh') + ' · lỗ ngày tối đa ' + dayLossTxt() + ' · ' + (cfg.trade === 'auto' ? 'tự vào lệnh' : 'chỉ báo tín hiệu') + '.</p>' + (isOrb() && cfg.orbSize !== 'risk' ? '<div class="warn red">' + ORB_WARN.replace('{L}', cfg.orbLev) + '</div>' : '') + '<p class="small">Giữ Safari mở, màn hình sáng, cắm sạc.</p><div style="display:flex;gap:8px"><button class="btn" id="mNo" style="flex:1">Huỷ</button><button class="btn red" id="mYes" style="flex:1">Bật</button></div>'); $('mNo').onclick = () => { closeModal(); r(false); }; $('mYes').onclick = () => { closeModal(); r(true); }; }); if (!ok) return; }
     await setBot(!cfg.botOn); };
   $('killBtn').onclick = () => { modal('<h2 style="color:#ff8090">Đóng tất cả &amp; tắt bot?</h2><p>' + (isReal() ? 'Huỷ mọi lệnh SL/TP đang chờ và đóng MARKET toàn bộ vị thế trên ' + ENV[cfg.acct].name + '.' : 'Đóng toàn bộ lệnh giả lập theo giá hiện tại.') + '</p><div style="display:flex;gap:8px"><button class="btn" id="mNo" style="flex:1">Huỷ</button><button class="btn red" id="mYes" style="flex:1">Đóng tất cả</button></div>');
     $('mNo').onclick = closeModal; $('mYes').onclick = () => { closeModal(); killAll(); }; };
@@ -991,18 +1349,21 @@ function bind() {
   $('stratSeg').onclick = e => { const b = e.target.closest('button'); if (b) setStrat(b.dataset.v); };
   $('tradeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.trade = b.dataset.v; saveCfg(); log('Chế độ: ' + (cfg.trade === 'auto' ? 'tự vào lệnh' : 'chỉ báo tín hiệu')); renderAll(); };
   const num = (id, k, lo, hi) => $(id).onchange = () => { let v = parseFloat($(id).value); if (!isFinite(v)) v = cfg[k]; v = Math.min(hi, Math.max(lo, v)); if (k === 'maxLev' || k === 'maxPos') v = Math.round(v); cfg[k] = v; saveCfg(); if (k === 'maxLev' && RB.bn) RB.bn.lev = {}; log('Cài đặt ' + k + ' = ' + v); renderAll(); };
+  $('orbSizeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; cfg.orbSize = b.dataset.v; saveCfg(); log('Khối lượng M15 · Phiên Mỹ: ' + orbSizeTxt()); renderBT(); renderAll(); };
+  const onum = (id, k, lo, hi, int) => $(id).onchange = () => { let v = parseFloat($(id).value); if (!isFinite(v)) v = cfg[k]; v = Math.min(hi, Math.max(lo, v)); if (int) v = Math.round(v); cfg[k] = v; saveCfg(); if (k === 'orbLev' && RB.bn) RB.bn.lev = {}; log('Cài đặt ' + k + ' = ' + v + ' (' + orbSizeTxt() + ')'); renderAll(); };
+  onum('fOrbMargin', 'orbMargin', 1, 1e6); onum('fOrbLev', 'orbLev', 1, 20, true); onum('fOrbRisk', 'orbRisk', 0.1, 5); onum('fOrbDay', 'orbDayLoss', 0, 90);
   num('fRisk', 'risk', 0.1, 5); num('fLev', 'maxLev', 1, 20); num('fDay', 'dayLoss', 0.5, 20); num('fMax', 'maxPos', 1, 10); num('fCap', 'cap', 10, 1e7);
   $('resetPaper').onclick = () => { modal('<h2>Đặt lại giả lập?</h2><p>Xoá lệnh &amp; lịch sử giả lập, số dư về ' + fmtN(cfg.cap) + ' USDT.</p><div style="display:flex;gap:8px"><button class="btn" id="mNo" style="flex:1">Huỷ</button><button class="btn red" id="mYes" style="flex:1">Đặt lại</button></div>'); $('mNo').onclick = closeModal;
     $('mYes').onclick = () => { closeModal(); PS = newBotState(+cfg.cap); PS.t0 = Math.floor(Date.now() / 1000); if (cfg.botOn) markStart(PS); savePaper(); log('Đặt lại giả lập · vốn ' + cfg.cap); renderAll(); }; };
   $('keySave').onclick = async () => { const key = $('apiKey').value.trim(), secret = $('apiSec').value.trim(); if (!key || !secret) { $('keyMsg').textContent = 'Nhập đủ API Key và Secret'; return; }
     store.set('v4_keys_' + cfg.acct, { key, secret }); $('keyMsg').textContent = 'Đang kiểm tra…'; await realInit(); renderAll(); };
   $('keyDel').onclick = () => { store.del('v4_keys_' + cfg.acct); RB.bn = null; RB.ready = false; RB.err = 'Đã xoá key'; if (cfg.botOn) setBot(false); renderAll(); };
-  $('chips').onclick = e => { const b = e.target.closest('[data-rm]'); if (!b) return; cfg.coins = cfg.coins.filter(s => s !== b.dataset.rm); saveCfg(); liveConnect(); renderAll(); };
+  $('chips').onclick = e => { const tg = e.target.closest('[data-tog]'); if (tg) return orbToggleCoin(tg.dataset.tog); const b = e.target.closest('[data-rm]'); if (!b) return; cfg.coins = cfg.coins.filter(s => s !== b.dataset.rm); saveCfg(); liveConnect(); renderAll(); };
   const add = async () => { let s = $('addIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!s) return; if (!s.endsWith('USDT')) s += 'USDT'; if (cfg.coins.includes(s)) return;
     $('addMsg').textContent = 'Đang kiểm tra ' + s + '…'; const D = await loadMarket(s, true); if (D.err || !D.ind) { delete M[s]; $('addMsg').textContent = 'Không tìm thấy ' + s + ' trên ' + src.label; return; }
     cfg.coins.push(s); saveCfg(); $('addIn').value = ''; $('addMsg').textContent = 'Đã thêm ' + s; liveConnect(); renderAll(); };
   $('addBtn').onclick = add; $('addIn').onkeydown = e => { if (e.key === 'Enter') add(); };
-  $('btBox').onclick = e => { if (e.target.id === 'btRun') runBTLive(); };
+  $('btBox').onclick = e => { if (e.target.id === 'btRun') (isOrb() ? runBTLiveOrb() : runBTLive()); };
   document.addEventListener('pointerdown', () => { if (cfg.botOn && wakeState !== 'on') wakeOn().then(renderHeart); }); }
 async function init() {
   bind(); renderBT(); if (!PS.t0) { PS.t0 = Math.floor(Date.now() / 1000); savePaper(); }
