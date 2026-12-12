@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bot Futures">
 <link rel="manifest" href="manifest.webmanifest?v=20261211-m15">
-<meta name="app-version" content="v4.4-m15x2-20261212">
+<meta name="app-version" content="v4.5-m15x2-20261212">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Bot Futures v4</title>
@@ -967,7 +967,9 @@ async function setStrat(v) {
   const was = cfg.botOn; if (was) await setBot(false); for (const s of cfg.coins) delete M[s]; const ck = x => x === 'orb' ? 'orb' : 'main'; if (ck(v) !== ck(cfg.strat)) { cfg.coinsBy[ck(cfg.strat)] = cfg.coins.slice(); cfg.coins = (cfg.coinsBy[ck(v)] || (v === 'orb' ? ORB_DEF_COINS : DEFAULT_COINS)).slice(); } cfg.strat = v; saveCfg(); PS.lastT = {}; PS.lastSigT = {}; PS.orb = {}; savePaper(); if (RB.st) { RB.st.lastT = {}; RB.st.lastSigT = {}; RB.st.orb = {}; saveRealState(); }
   log('Đổi chiến lược → ' + SG().name); for (const s of cfg.coins) delete M[s]; renderAll(); await refreshAll(true); if (was) await setBot(true); renderAll(); }
 /* ===== M15 · Phiên Mỹ: cấu hình, tải dữ liệu, giả lập / testnet / tiền thật ===== */
-const ORB_COINS = ['SOLUSDT', 'DOGEUSDT', 'XRPUSDT'], ORB_DEF_COINS = ['SOLUSDT', 'DOGEUSDT'];
+const ORB_COINS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'DOGEUSDT', 'XRPUSDT'], ORB_DEF_COINS = ['SOLUSDT', 'DOGEUSDT'];
+/* v4.5: đang ở M15 · Phiên Mỹ mà danh sách coin có mã ngoài ORB_COINS (vd thêm bằng "Thêm mã" ở chiến lược cũ) → bỏ mã đó; nếu không còn mã nào → SOL+DOGE. Không đụng coin đang có lệnh giả lập. */
+if (cfg.strat === 'orb' && Array.isArray(cfg.coins) && cfg.coins.some(x => !ORB_COINS.includes(x))) { const pos = (store.get('v4_paper', null) || {}).pos || {}; const keep = cfg.coins.filter(x => ORB_COINS.includes(x) || pos[x]); cfg.coins = keep.length ? keep : ORB_DEF_COINS.slice(); saveCfg(); }
 for (const [k, v] of Object.entries({ orbSize: 'full', orbMargin: 50, orbLev: 20, orbRisk: 1, orbDayLoss: 0, orbMaxPos: 1, orbRiskUsd: 5, orbRetest: false, orbVwap: false, coinsBy: {} })) if (cfg[k] == null) cfg[k] = v;
 const isOrb = () => !!SG().orb;
 function orbP() { return Object.assign({}, BOT_DEF, ORB_P, { sizing: orbMode(), riskUsd: +cfg.orbRiskUsd, retest: !!cfg.orbRetest, vwap: !!cfg.orbVwap, margin: +cfg.orbMargin, lev: Math.round(+cfg.orbLev), risk: +cfg.orbRisk, maxLev: Math.round(+cfg.orbLev),
@@ -1145,7 +1147,7 @@ function renderSettingsOrb() {
   $('orbWarn').style.display = full ? '' : 'none'; $('orbWarn').innerHTML = ORB_WARN.replace('{L}', cfg.orbLev);
   $('orbLiqNote').textContent = 'Trước khi vào lệnh bot kiểm tra SL nằm trước giá thanh lý ít nhất ' + (P.liqBuf * 100) + '% (isolated x' + P.lev + ' → thanh lý khi giá đi ngược ~' + liqPct.toFixed(1) + '%, MMR lấy từ sàn hoặc mặc định 1%). Không đạt → bỏ lệnh và ghi lý do vào nhật ký. SL của backtest 12 tháng: trung bình ~1,5%, lớn nhất 3,12%.';
   $('chips').innerHTML = ORB_COINS.map(s => { const sel = cfg.coins.includes(s); return '<button class="chip tog' + (sel ? ' sel' : '') + '" data-tog="' + s + '">' + (sel ? '✓ ' : '+ ') + base(s) + (s === 'XRPUSDT' ? ' <span class="small">(backtest lỗ)</span>' : '') + '</button>'; }).join('');
-  $('addMsg').textContent = 'M15 · Phiên Mỹ chỉ kiểm chứng trên SOL, DOGE (XRP chọn được nhưng backtest không lời).'; }
+  $('addMsg').textContent = 'M15 · Phiên Mỹ: SOL, DOGE là bộ gốc đã kiểm chứng; BTC, ETH chọn thêm được (kết quả kiểm tra ngắn hơn). XRP chọn được nhưng backtest không lời.'; }
 function orbToggleCoin(s) { if (!ORB_COINS.includes(s)) return; const has = cfg.coins.includes(s);
   if (has && cfg.coins.length <= 1) return toast('Cần ít nhất 1 coin');
   if (has && orbHasPos(s)) return toast('Đang có lệnh ' + base(s) + ' – đóng lệnh trước');
@@ -1180,8 +1182,8 @@ async function runBTLiveOrb() {
   } catch (e) { out.innerHTML = '<div class="small dn">Lỗi backtest: ' + esc(e.message) + '</div>'; }
   btn.disabled = false; }
 /* ===== PHÂN TÍCH (thẻ đầu tab Tín hiệu) – CHỈ ĐỂ THAM KHẢO, không ảnh hưởng tín hiệu / lệnh của bot =====
-   Dùng đúng bộ lọc của bot (H1 & H4 EMA50/200, ADX H1 ≥ 25, biên độ 20:30–21:30 giờ VN) cho BTC, SOL, DOGE. Tự làm mới mỗi 5 phút và khi mở lại app. */
-const ANA = { at: 0, busy: false, data: null, err: null }, ANA_COINS = ['BTCUSDT', 'SOLUSDT', 'DOGEUSDT'];
+   Dùng đúng bộ lọc của bot (H1 & H4 EMA50/200, ADX H1 ≥ 25, biên độ 20:30–21:30 giờ VN) cho BTC, ETH, SOL, DOGE. Tự làm mới mỗi 5 phút và khi mở lại app. */
+const ANA = { at: 0, busy: false, data: null, err: null }, ANA_COINS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'DOGEUSDT'];
 async function anaLoad(minAge) {
   if (ANA.busy || !src || Date.now() - ANA.at < (minAge == null ? 290000 : minAge)) return; ANA.busy = true;
   try { const out = {}, now = Date.now() / 1000;
@@ -1198,11 +1200,11 @@ function renderAnalysis() {
   const rows = ANA_COINS.map(s => { const a = A[s], z = a.z, b = base(s), isB = s === 'BTCUSDT', filt = !!(z.bias && z.adx >= 25);
     const dec = isB ? '<span class="mut">tham chiếu</span>' : filt ? '<b class="' + (z.bias === 1 ? 'up' : 'dn') + '">chỉ ' + (z.bias === 1 ? 'LONG' : 'SHORT') + '</b>' : '<span class="mut">bot đứng ngoài</span>';
     return '<div class="row"><span><b>' + b + '</b> ' + fmtP(a.price) + '<br><span class="small">24h ' + pc(a.chg) + ' · biến động/giờ ~' + fmtN(a.atrPct, 2) + '%</span></span><span>H1 ' + biasTxt(z.b1) + ' H4 ' + biasTxt(z.b4) + ' · ADX ' + fmtN(z.adx, 0) + '<br>' + dec + '</span></div>'; }).join('');
-  const names = ['SOLUSDT', 'DOGEUSDT'], can = names.filter(s => A[s].z.bias && A[s].z.adx >= 25), btc = A.BTCUSDT.z;
+  const names = (isOrb() ? cfg.coins.filter(s => ANA_COINS.includes(s)) : []), nm = names.length ? names : ['SOLUSDT', 'DOGEUSDT'], can = nm.filter(s => A[s].z.bias && A[s].z.adx >= 25), btc = A.BTCUSDT.z;
   const pt = x => x == null ? '—' : (x >= 0 ? '+' : '') + fmtN(x, 1) + '%'; let sum = 'BTC ' + tr(btc) + ' (24h ' + pt(A.BTCUSDT.chg) + '). ';
-  sum += can.length ? 'Bộ lọc xu hướng đang cho phép: ' + can.map(s => base(s) + ' ' + (A[s].z.bias === 1 ? 'LONG' : 'SHORT')).join(', ') + '. Bot chỉ vào nếu nến M15 đóng phá vùng 20:30–21:30 theo chiều đó.' : 'SOL và DOGE đều chưa đạt bộ lọc (H1/H4 chưa cùng chiều hoặc ADX < 25) → nếu giữ nguyên, phiên tối nay bot sẽ đứng ngoài.';
-  const now = Date.now() / 1000, vw = names.filter(s => A[s].z.vwap).map(s => base(s) + ' ' + (A[s].price > A[s].z.vwap ? 'trên' : 'dưới') + ' VWAP 20:30' + (A[s].z.vwapUp == null ? '' : A[s].z.vwapUp ? ' (dốc lên)' : ' (dốc xuống)'));
-  const rg = names.filter(s => A[s].z.nr === 4).map(s => base(s) + ' ' + fmtP(A[s].z.L) + '–' + fmtP(A[s].z.H));
+  sum += can.length ? 'Bộ lọc xu hướng đang cho phép: ' + can.map(s => base(s) + ' ' + (A[s].z.bias === 1 ? 'LONG' : 'SHORT')).join(', ') + '. Bot chỉ vào nếu nến M15 đóng phá vùng 20:30–21:30 theo chiều đó.' : '' + (nm.length === 2 && nm[0] === 'SOLUSDT' && nm[1] === 'DOGEUSDT' ? 'SOL và DOGE' : nm.map(base).join(', ')) + ' đều chưa đạt bộ lọc (H1/H4 chưa cùng chiều hoặc ADX < 25) → nếu giữ nguyên, phiên tối nay bot sẽ đứng ngoài.';
+  const now = Date.now() / 1000, vw = nm.filter(s => A[s].z.vwap).map(s => base(s) + ' ' + (A[s].price > A[s].z.vwap ? 'trên' : 'dưới') + ' VWAP 20:30' + (A[s].z.vwapUp == null ? '' : A[s].z.vwapUp ? ' (dốc lên)' : ' (dốc xuống)'));
+  const rg = nm.filter(s => A[s].z.nr === 4).map(s => base(s) + ' ' + fmtP(A[s].z.L) + '–' + fmtP(A[s].z.H));
   el.innerHTML = '<div class="card" id="anaCard"><h3>Phân tích</h3>' + rows + '<div class="small" style="margin-top:8px;color:#c9d1e3;white-space:normal">' + esc(sum) + '</div>' +
     (rg.length ? '<div class="small" style="margin-top:6px;white-space:normal">Biên độ hôm nay: ' + esc(rg.join(' · ')) + '</div>' : '') + (vw.length ? '<div class="small" style="margin-top:4px;white-space:normal">' + esc(vw.join(' · ')) + '</div>' : '') +
     '<div class="small" style="margin-top:8px;white-space:normal">Cập nhật ' + vnHM(ANA.at / 1000) + ' (giờ VN) · tự làm mới mỗi 5 phút · chỉ để tham khảo, không thay đổi tín hiệu hay lệnh của bot, không phải lời khuyên đầu tư.' + (ANA.err ? ' (lần làm mới gần nhất lỗi: ' + esc(ANA.err) + ')' : '') + '</div></div>'; }
