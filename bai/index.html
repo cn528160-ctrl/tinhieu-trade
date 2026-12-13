@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
 <link rel="icon" href="data:,">
-<meta name="page-version" content="bai-20261213-feed">
-<title>BTC · Feed bài Binance Square</title>
+<meta name="page-version" content="bai-20261213-en2">
+<title>BTC · Binance Square post feed</title>
 <style>
 :root{--bg:#0b0e14;--card:#141922;--card2:#1b2130;--line:#252c3a;--text:#e9edf4;--mut:#8b94a7;--green:#16c784;--red:#f6465d;--accent:#3b82f6;--amber:#f0b90b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -38,30 +38,30 @@ footer{margin-top:18px;color:var(--mut);font-size:12.5px;text-align:center}
 </head>
 <body>
 <div class="wrap">
-<h1>BTC · Feed bài Binance Square</h1>
-<div class="lbl" style="margin-top:2px"><div class="sub" id="status">Đang tải…</div><button class="btn sec" id="autoBtn" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap">Tự làm mới: BẬT</button></div>
-<div class="card"><div class="lbl" style="margin:0 0 10px"><span class="small">Ngôn ngữ bài viết</span><div class="seg" id="langSeg" style="width:140px"><button data-v="en">EN</button><button data-v="vi">VI</button></div></div><div class="lbl" style="margin:0"><span class="small">Độ dài bài</span><div class="seg" id="lenSeg" style="width:140px"><button data-v="short">Ngắn</button><button data-v="long">Dài</button></div></div><div class="small" id="count" style="margin-top:8px"></div></div>
+<h1>BTC · Binance Square post feed</h1>
+<div class="lbl" style="margin-top:2px"><div class="sub" id="status">Loading…</div><button class="btn sec" id="autoBtn" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap">Auto-refresh: ON</button></div>
+<div class="card"><div class="lbl" style="margin:0"><span class="small">Post length</span><div class="seg" id="lenSeg" style="width:140px"><button data-v="short">Short</button><button data-v="long">Long</button></div></div><div class="small" id="count" style="margin-top:8px"></div></div>
 <div id="feed"></div>
-<button class="btn sec" id="reBtn">Làm mới dữ liệu</button>
-<footer>Gắn $coin để nhận hoa hồng Write to Earn; tự đăng trên app Binance. Dữ liệu: Binance Futures công khai.</footer>
+<button class="btn sec" id="reBtn">Refresh data</button>
+<footer>Each post carries a $BTC cashtag for Write to Earn. Copy a post and publish it yourself in the Binance Square app: this page never posts for you. Data: public Binance Futures. All times UTC.</footer>
 </div>
 <div id="toast"></div>
 <script>
-/* ==== Logic chiến lược chép từ app v4.6 (orb.js): EMA/ADX/CHOP/tín hiệu/VWAP/SL-TP ==== */
+/* ==== Strategy logic copied from app v4.6 (orb.js): EMA/ADX/CHOP/signal/VWAP/SL-TP ==== */
 const oEma = (x, p) => { const o = new Float64Array(x.length), k = 2 / (p + 1); let e = NaN; for (let i = 0; i < x.length; i++) { e = isNaN(e) ? x[i] : e + k * (x[i] - e); o[i] = i >= p - 1 ? e : NaN; } return o; };
 const oRma = (x, p) => { const o = new Float64Array(x.length); let e = NaN, s = 0; for (let i = 0; i < x.length; i++) { if (i < p) { s += x[i]; o[i] = NaN; if (i === p - 1) { e = s / p; o[i] = e; } } else { e = (e * (p - 1) + x[i]) / p; o[i] = e; } } return o; };
 function oAtr(b, p) { const tr = b.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - b[i - 1].c), Math.abs(x.l - b[i - 1].c)) : x.h - x.l); return oRma(tr, p); }
 function oAdx(b, p = 14) { const n = b.length, pd = new Float64Array(n), md = new Float64Array(n); for (let i = 1; i < n; i++) { const u = b[i].h - b[i - 1].h, d = b[i - 1].l - b[i].l; pd[i] = u > d && u > 0 ? u : 0; md[i] = d > u && d > 0 ? d : 0; } const a = oAtr(b, p), P = oRma(pd, p), M = oRma(md, p); const dx = P.map((x, i) => { const pi = x / a[i] * 100, mi = M[i] / a[i] * 100; return pi + mi ? Math.abs(pi - mi) / (pi + mi) * 100 : 0; }); return oRma(dx.map(x => isNaN(x) ? 0 : x), p); }
-/* TUỲ CHỌN "Xác nhận thị trường (CHOP H4)" (mặc định tắt): Choppiness Index 14 nến H4 của chính coin đó = 100 × log10(Σ TR14 / (đỉnh cao nhất − đáy thấp nhất 14 nến)) / log10(14).
-   Chỉ tính trên nến H4 ĐÃ ĐÓNG. */
+/* OPTION "Market confirmation (CHOP H4)": Choppiness Index over 14 H4 candles of this coin = 100 x log10(sum TR14 / (highest high - lowest low of 14 candles)) / log10(14).
+   Closed H4 candles only. */
 function oChop(b, p) { const tr = b.map((x, i) => i ? Math.max(x.h - x.l, Math.abs(x.h - b[i - 1].c), Math.abs(x.l - b[i - 1].c)) : x.h - x.l), o = new Float64Array(b.length).fill(NaN);
   for (let i = p; i < b.length; i++) { let s = 0, H = -1e18, L = 1e18; for (let j = i - p + 1; j <= i; j++) { s += tr[j]; if (b[j].h > H) H = b[j].h; if (b[j].l < L) L = b[j].l; } o[i] = H > L ? 100 * Math.log10(s / (H - L)) / Math.log10(p) : NaN; }
   return o; }
-/* CHOP H4 dùng cho phiên có biên độ mở lúc o0 (UTC giây): nến H4 đã đóng gần nhất TRƯỚC o0 (20:30 VN = 13:30 UTC → nến 15:00–19:00 VN, mở 08:00 UTC). fin=false: nến đó chưa đóng (giá trị tạm = nến đã đóng gần nhất). */
+/* CHOP H4 for a session whose range opens at o0 (UTC seconds): the last closed H4 candle BEFORE o0 (13:30 UTC -> candle opened 08:00 UTC). fin=false: that candle is not closed yet (value is provisional = last closed candle). */
 function orbChopAt(I, o0) { const T = I && I.h4t; if (!T || !T.length) return null; let lo = 0, hi = T.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (T[m] + 14400 <= o0) { k = m; lo = m + 1; } else hi = m - 1; }
   if (k < 14) return null; const v = I.ch4[k]; if (!(v >= 0)) return null; return { v, t: T[k], fin: T[k] + 14400 === Math.floor(o0 / 14400) * 14400 }; }
 function oMap(b, H, sec) { const idx = new Int32Array(b.length); let k = -1; for (let i = 0; i < b.length; i++) { const close = b[i].t + 900; while (k + 1 < H.length && H[k + 1].t + sec <= close) k++; idx[i] = k; } return idx; }
-/* bars: nến M15 (có thể gồm nến đang chạy ở cuối); h1, h4: CHỈ nến đã đóng */
+/* bars: M15 candles (the last one may still be running); h1, h4: CLOSED candles only */
 function orbInd(bars, h1, h4) {
   const n = bars.length, H1c = h1.map(x => x.c), H4c = h4.map(x => x.c), m1 = oMap(bars, h1, 3600), m4 = oMap(bars, h4, 14400);
   const h1e50 = oEma(H1c, 50), h1e200 = oEma(H1c, 200), h1adx = oAdx(h1, 14), h4e50 = oEma(H4c, 50), h4e200 = oEma(H4c, 200);
@@ -71,14 +71,14 @@ function orbInd(bars, h1, h4) {
     if (q >= 200) { const cl = h4[q].c; b4[i] = cl > h4e50[q] && h4e50[q] > h4e200[q] ? 1 : cl < h4e50[q] && h4e50[q] < h4e200[q] ? -1 : 0; } }
   return { n, atr14: Array.from(oAtr(bars, 14)), b1, b4, adx1, m1, m4, h1e50, h1e200, h4e50, h4e200, h4t: h4.map(x => x.t), ch4: oChop(h4, 14) }; }
 const orbBias = (I, i) => I.b1[i] === I.b4[i] ? I.b1[i] : 0;
-/* Tín hiệu ở nến M15 ĐÃ ĐÓNG i (giống orb() + cổng ADX trong run()). O.day = ngày UTC đã có tín hiệu. Trả về {d, sl, H, L} hoặc null */
+/* Signal on CLOSED M15 candle i (same as orb() + the ADX gate in run()). O.day = UTC day that already has a signal. Returns {d, sl, H, L} or null */
 function orbSignal(bars, I, i, O, P) {
   const x = bars[i], bias = orbBias(I, i); if (!bias) return null;
   const day = Math.floor(x.t / 86400) * 86400, o0 = day + P.sess, o1 = o0 + 3600;
   if (x.t < o1 || x.t > o1 + 4 * 3600) return null; const k0 = i - Math.round((x.t - o0) / 900); if (k0 < 0 || bars[k0].t !== o0) return null;
   const k1 = k0 + 3; let H = -1e18, L = 1e18; for (let j = k0; j <= k1; j++) { H = Math.max(H, bars[j].h); L = Math.min(L, bars[j].l); }
   if (O && O.day === day) return null;
-  if (P.retest) {   /* TUỲ CHỌN "Chờ hồi về mép" (mặc định tắt): nến M15 đầu tiên đóng ngoài vùng chỉ là "báo trước"; vào lệnh khi một nến M15 SAU ĐÓ chạm lại mép vùng (đỉnh khi LONG / đáy khi SHORT) mà vẫn ĐÓNG ngoài vùng. Có nến đóng lại trong vùng → phá vỡ thất bại, bỏ ngày đó. */
+  if (P.retest) {   /* OPTION "Wait for retest" (off by default): the first M15 close outside the range is only an early warning; enter when a LATER M15 candle touches the range edge again but still CLOSES outside. A close back inside = failed breakout, skip the day. */
     let ib = -1; for (let j = k1 + 1; j < i; j++) if (bars[j].c > H || bars[j].c < L) { ib = j; break; }
     if (ib < 0) return null;
     const dB = bars[ib].c > H ? 1 : -1; if (dB !== bias) return null;
@@ -86,24 +86,24 @@ function orbSignal(bars, I, i, O, P) {
     if (!(dB === 1 ? x.l <= H && x.c > H : x.h >= L && x.c < L)) return null;
     if (P.vwap && !orbVwapOk(bars, k0, i, dB)) return null;
     return { d: dB, sl: dB === 1 ? Math.min((H + L) / 2, x.c - P.atrK * I.atr14[i]) : Math.max((H + L) / 2, x.c + P.atrK * I.atr14[i]), H, L, day, rt: true }; }
-  for (let j = k1 + 1; j < i; j++) if (bars[j].c > H || bars[j].c < L) return null;    // chỉ lần phá vỡ đầu tiên
+  for (let j = k1 + 1; j < i; j++) if (bars[j].c > H || bars[j].c < L) return null;    // first breakout only
   if (bias === 1 && x.c > H) { if (P.vwap && !orbVwapOk(bars, k0, i, 1)) return null; return { d: 1, sl: Math.min((H + L) / 2, x.c - P.atrK * I.atr14[i]), H, L, day }; }
   if (bias === -1 && x.c < L) { if (P.vwap && !orbVwapOk(bars, k0, i, -1)) return null; return { d: -1, sl: Math.max((H + L) / 2, x.c + P.atrK * I.atr14[i]), H, L, day }; }
   return null; }
-/* TUỲ CHỌN "Lọc VWAP" (mặc định tắt): VWAP neo lúc 20:30 VN (13:30 UTC, nến k0 = nến đầu vùng), giá điển hình (H+L+C)/3 × khối lượng.
-   Đồng thuận: VWAP hiện tại so với VWAP 4 nến M15 trước phải cùng chiều lệnh (LONG: dốc lên, SHORT: dốc xuống) VÀ giá đóng cửa nằm đúng phía VWAP. */
+/* OPTION "VWAP filter": VWAP anchored at 13:30 UTC (candle k0 = first candle of the range), typical price (H+L+C)/3 x volume.
+   Agreement: current VWAP vs VWAP 4 M15 candles ago must slope with the trade (LONG up, SHORT down) AND the close must sit on the right side of VWAP. */
 function orbVwapOk(bars, k0, i, d) {
   let pv = 0, v = 0, a = NaN, b = NaN;
   for (let j = k0; j <= i; j++) { const x = bars[j]; pv += (x.h + x.l + x.c) / 3 * x.v; v += x.v; if (j === i - 4) a = v > 0 ? pv / v : NaN; if (j === i) b = v > 0 ? pv / v : NaN; }
   if (!(a > 0 && b > 0)) return false;
   return d === 1 ? b > a && bars[i].c > b : b < a && bars[i].c < b; }
-/* Tạo lệnh (đơn vị 1) từ tín hiệu, vào ở giá mở nến kế (+trượt giá). null nếu SL > 6% */
+/* Build a trade (unit size 1) from a signal, entering at the next candle open (+slippage). null if SL > 6% */
 function orbTrade(sig, nb, P) {
   const d = sig.d, e = nb.o * (1 + d * P.slip); let sl = sig.sl; const minD = P.minStop * e; if ((e - sl) * d < minD) sl = e - d * minD;
   const r = (e - sl) * d; if (!(r > 0) || r / e > P.maxStop) return null;
   return { d, e, sl0: sl, stop: sl, r, stopPct: r / e, t1: e + d * P.r1 * r, half: false, rem: 1, t: nb.t, sigT: sig.t, lt: nb.t - 900, nb: 0, fills: [] }; }
-/* Quản lý 1 nến M15 (giống simTrade, phí T): SL trước (khớp min(open, SL) nếu gap), rồi TP1 2R 50% → SL hoà vốn, trailing theo giá đóng, hết 192 nến → đóng.
-   Trả về mảng fill mới [[phần, giá]] và tr.done=true nếu đã đóng hết. */
+/* Manage one M15 candle (same as simTrade, fee T): stop first (fills at min(open, SL) on a gap), then TP1 at 2R for 50% -> stop to breakeven, trailing on the close, after 192 candles -> close.
+   Returns the new fills [[fraction, price]] and sets tr.done=true once fully closed. */
 function orbStep(tr, B, atr, P) {
   if (tr.done || B.t < tr.t || B.t <= tr.lt) return []; tr.lt = B.t; const d = tr.d, out = [], j = Math.round((B.t - tr.t) / 900);
   if (d === 1 ? B.l <= tr.stop : B.h >= tr.stop) { const px = d === 1 ? Math.min(B.o, tr.stop) : Math.max(B.o, tr.stop); out.push([tr.rem, px * (1 - d * P.slip), 'sl']); tr.rem = 0; }
@@ -113,37 +113,32 @@ function orbStep(tr, B, atr, P) {
   for (const f of out) tr.fills.push([f[0], f[1], f[2], B.t]);
   if (tr.rem <= 1e-12) { tr.done = true; tr.exitT = B.t + 900; tr.why = out[out.length - 1][2]; }
   return out; }
-function orbWhy(tr) { return tr.why === 'sl' ? (tr.half ? (tr.d * (tr.stop - tr.e) > 1e-12 ? 'TP1 + trailing' : 'TP1 + hoà vốn') : 'Dừng lỗ') : tr.why === 'hold' ? (tr.half ? 'TP1 + hết 48h' : 'Hết 48h') : 'Đóng'; }
+function orbWhy(tr) { return tr.why === 'sl' ? (tr.half ? (tr.d * (tr.stop - tr.e) > 1e-12 ? 'TP1 + trailing stop' : 'TP1 + breakeven stop') : 'stopped out') : tr.why === 'hold' ? (tr.half ? 'TP1 + 48h time-out' : '48h time-out') : 'closed'; }
 
-/* ===== Feed bài BTC – Binance Square. Dữ liệu công khai Binance Futures, không API key. ===== */
-const SYM = 'BTCUSDT', CHOP_MAX = 42.5, SESS = 13.5 * 3600, DAY = 86400, VN = 7 * 3600, FAPI = 'https://fapi.binance.com';
+/* ===== BTC post feed for Binance Square. Public Binance Futures data, no API key. ===== */
+const SYM = 'BTCUSDT', CHOP_MAX = 42.5, SESS = 13.5 * 3600, DAY = 86400, FAPI = 'https://fapi.binance.com';
 const P = { sess: SESS, adxMin: 25, atrK: 1.2, minStop: 0.012, maxStop: 0.06, r1: 2, frac: 0.5, trailK: 4, maxHold: 192, fee: 0.0005, slip: 0.0002, vwap: true, retest: false };
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
-const FAKE = (() => { const q = QS.get('now'); if (!q) return null; const t = Date.parse(q + '+07:00') / 1000; return isFinite(t) ? t : null; })();
+const FAKE = (() => { const q = QS.get('now'); if (!q) return null; const t = Date.parse(q + 'Z') / 1000; return isFinite(t) ? t : null; })();
 const SPEED = +(QS.get('speed') || 1), T0 = performance.now();
 const NOW = () => FAKE != null ? FAKE + (performance.now() - T0) / 1000 * SPEED : Date.now() / 1000;
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
-let LANG = lsGet('bai_lang', 'en') === 'vi' ? 'vi' : 'en';
-let LEN = lsGet('bai_len2', 'short') === 'long' ? 'long' : 'short';
+let LEN = lsGet('bai_len3', 'short') === 'long' ? 'long' : 'short';
 let AUTO = lsGet('bai_auto', 'on') !== 'off';
-const EN = () => LANG === 'en';
-const T = (en, vi) => EN() ? en : vi;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const iso = t => new Date((t + VN) * 1000).toISOString();
-const vnHM = t => iso(t).slice(11, 16), vnHMS = t => iso(t).slice(11, 19);
-const vnDate = t => { const s = iso(t), d = +s.slice(8, 10), m = +s.slice(5, 7); return EN() ? d + ' ' + MON[m - 1] : s.slice(8, 10) + '/' + s.slice(5, 7); };
-const vnDateEN = t => { const s = iso(t); return +s.slice(8, 10) + ' ' + MON[+s.slice(5, 7) - 1]; };
-const vm0 = t => Math.floor((t + VN) / DAY) * DAY - VN;                 // 00:00 VN (unix) của ngày chứa t
-const sessionDayOf = t => { const d = Math.floor((t + VN) / DAY) * DAY; return t >= d + SESS ? d : d - DAY; };  // khoá ngày phiên (UTC 00:00 của ngày VN bắt đầu phiên)
+/* Everything on this page is UTC (the audience is international). */
+const iso = t => new Date(t * 1000).toISOString();
+const utcHM = t => iso(t).slice(11, 16), utcHMS = t => iso(t).slice(11, 19);
+const utcDate = t => { const s = iso(t); return +s.slice(8, 10) + ' ' + MON[+s.slice(5, 7) - 1]; };
+const vm0 = t => Math.floor(t / DAY) * DAY;                                   // 00:00 UTC of the day containing t
+const sessionDayOf = t => { const d = vm0(t); return t >= d + SESS ? d : d - DAY; };  // session key = 00:00 UTC of the day the session started
 const sessInfo = day => ({ day, o0: day + SESS, o1: day + SESS + 3600, wEnd: day + SESS + 5 * 3600 + 900 });
-const fL = (x, d = 1) => x == null || !isFinite(x) ? '—' : EN() ? x.toFixed(d) : x.toFixed(d).replace('.', ',');
-const pctL = (x, d = 2) => x == null || !isFinite(x) ? '—' : (x >= 0 ? '+' : EN() ? '-' : '−') + Math.abs(x).toFixed(d).replace('.', EN() ? '.' : ',') + '%';
+const fL = (x, d = 1) => x == null || !isFinite(x) ? '—' : x.toFixed(d);
 const fP = x => x == null || !isFinite(x) ? '—' : x >= 1000 ? x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : x.toFixed(2);
 const fP0 = x => x == null || !isFinite(x) ? '—' : Math.round(x).toLocaleString('en-US');
 const volTxt = v => v == null ? '—' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : '$' + (v / 1e6).toFixed(0) + 'M';
-const fundTxt = f => f == null ? '—' : (f >= 0 ? '+' : EN() ? '-' : '−') + Math.abs(f * 100).toFixed(4).replace('.', EN() ? '.' : ',') + '%';
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 const D = { m: [], I: null, e20: null, e50: null, now: 0 }, EX = {}, FAILED = new Set();
@@ -171,25 +166,25 @@ const asOf = (arr, t) => { if (!arr) return null; for (let i = arr.length - 1; i
 function idxOf(bars, t) { let lo = 0, hi = bars.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (bars[m].t === t) return m; if (bars[m].t < t) lo = m + 1; else hi = m - 1; } return -1; }
 function lastClosed(t) { const B = D.m; let lo = 0, hi = B.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (B[m].t + 900 <= t + 1) { k = m; lo = m + 1; } else hi = m - 1; } return k; }
 const dayLv = {};
-function levelsOfDay(vm) { /* đỉnh/đáy của ngày VN [vm-1d, vm) = "hôm qua" so với vm */ if (dayLv[vm + ':' + D.m.length]) return dayLv[vm + ':' + D.m.length];
+function levelsOfDay(vm) { /* high/low of the UTC day [vm-1d, vm) = "yesterday" relative to vm */ if (dayLv[vm + ':' + D.m.length]) return dayLv[vm + ':' + D.m.length];
   let h = -1e18, l = 1e18; for (const b of D.m) if (b.t >= vm - DAY && b.t < vm) { if (b.h > h) h = b.h; if (b.l < l) l = b.l; } return dayLv[vm + ':' + D.m.length] = h > 0 ? { h, l } : null; }
 
-/* Ảnh chụp thị trường tại thời điểm t (chỉ dùng dữ liệu đã có trước t) */
+/* Market snapshot at time t (uses only data available before t) */
 function snapAt(t) {
   const B = D.m, I = D.I, i = lastClosed(t); if (i < 100) return null; const px = B[i].c, s = { t, i, px, bar: B[i] };
   if (i >= 96) { s.chg = (px / B[i - 96].c - 1) * 100; let q = 0, hi = -1e18, lo = 1e18; for (let j = i - 95; j <= i; j++) { q += B[j].q; hi = Math.max(hi, B[j].h); lo = Math.min(lo, B[j].l); } s.qv = q; s.hi24 = hi; s.lo24 = lo; }
   const v0 = vm0(t), k = B.findIndex(b => b.t >= v0); if (k >= 0 && k <= i) { s.dayO = B[k].o; s.today = (px / s.dayO - 1) * 100; }
   const y = levelsOfDay(v0); if (y) { s.yH = y.h; s.yL = y.l; }
-  const dow = new Date((v0 + VN) * 1000).getUTCDay(), wk0 = v0 - ((dow + 6) % 7) * DAY; let wh = -1e18, wl = 1e18; for (let j = 0; j <= i; j++) if (B[j].t >= wk0) { wh = Math.max(wh, B[j].h); wl = Math.min(wl, B[j].l); } if (wh > 0) { s.wH = wh; s.wL = wl; }
+  const dow = new Date(v0 * 1000).getUTCDay(), wk0 = v0 - ((dow + 6) % 7) * DAY; let wh = -1e18, wl = 1e18; for (let j = 0; j <= i; j++) if (B[j].t >= wk0) { wh = Math.max(wh, B[j].h); wl = Math.min(wl, B[j].l); } if (wh > 0) { s.wH = wh; s.wL = wl; }
   s.e20 = D.e20[i]; s.e50 = D.e50[i];
   s.b1 = I.b1[i]; s.b4 = I.b4[i]; s.bias = orbBias(I, i); s.adx = I.adx1[i]; const ch = orbChopAt(I, t); s.chop = ch ? ch.v : null; s.chopOk = ch ? ch.v <= CHOP_MAX : null;
   const f = asOf(EX.fr, t); if (f) s.fund = f.v;
   const o1 = asOf(EX.oi, t); if (o1) { s.oi = o1.v; s.oiUsd = o1.usd; const o0 = asOf(EX.oi, t - 86400); if (o0 && o0.t < o1.t) s.oiChg = (o1.v / o0.v - 1) * 100; }
   const g = asOf(EX.gl, t); if (g) s.gls = g.v; const tp = asOf(EX.tp, t); if (tp) s.tls = tp.v;
-  if (FAKE == null && t >= NOW() - 2400) { if (EX.tk) { s.chg = EX.tk.chg; s.qv = EX.tk.qv; } if (EX.pi) s.fund = EX.pi.fund; }   // bài mới nhất dùng số 24h trực tiếp của sàn
+  if (FAKE == null && t >= NOW() - 2400) { if (EX.tk) { s.chg = EX.tk.chg; s.qv = EX.tk.qv; } if (EX.pi) s.fund = EX.pi.fund; }   // the newest post uses the exchange's live 24h numbers
   return s; }
 
-/* Phân tích phiên Mỹ (vùng 20:30–21:30, cú phá, tín hiệu hợp lệ, lệnh mô phỏng) tại thời điểm t */
+/* US-session analysis (13:30-14:30 UTC range, breakout, valid signal, simulated trade) at time t */
 function analyzeAt(day, t) {
   const B = D.m, I = D.I, S = sessInfo(day), r = { ...S }; const closed = i => B[i] && B[i].t + 900 <= t + 1;
   const k0 = idxOf(B, S.o0); r.k0 = k0; let H = -1e18, L = 1e18, nr = 0;
@@ -215,12 +210,12 @@ function analyzeAt(day, t) {
 function sessMove(day, t) { const B = D.m, S = sessInfo(day), k0 = idxOf(B, S.o0); if (k0 < 0) return null; const iRef = lastClosed(t); if (iRef < k0) return null;
   const open = B[k0].o; let kEnd = -1; for (let i = iRef; i >= k0; i--) if (B[i].t + 900 <= S.wEnd) { kEnd = i; break; } let hi = -1e18, lo = 1e18; for (let j = k0; j <= (kEnd >= 0 ? kEnd : iRef); j++) { hi = Math.max(hi, B[j].h); lo = Math.min(lo, B[j].l); }
   return { open, cur: B[iRef].c, toNow: (B[iRef].c / open - 1) * 100, atEnd: kEnd >= 0 ? B[kEnd].c : null, toEnd: kEnd >= 0 ? (B[kEnd].c / open - 1) * 100 : null, ended: B[iRef].t + 900 >= S.wEnd, hi, lo }; }
-function hypoOf(day, a, t) { /* GIẢ ĐỊNH: vào theo cú phá bị chặn ở giá mở nến kế, thoát ở 01:45 (hoặc nến mới nhất) */
+function hypoOf(day, a, t) { /* HYPOTHETICAL: enter the blocked breakout at the next candle open, exit at the session end (18:45 UTC) or the latest candle */
   if (!a.brk || a.sig) return null; const B = D.m, S = sessInfo(day), nb = B[a.brk.i + 1]; if (!nb || nb.t + 900 > t + 1) return null; let kEnd = -1; for (let i = lastClosed(t); i > a.brk.i; i--) if (B[i].t + 900 <= S.wEnd) { kEnd = i; break; } if (kEnd < a.brk.i + 1) return null;
   const d = a.brk.d, e = nb.o, px = B[kEnd].c; return { d, e, px, move: d * (px / e - 1) * 100, final: B[kEnd].t + 900 >= S.wEnd }; }
 
-/* ---- Lịch bài + sự kiện (tính từ nến, nên cũng hiện lại cho hôm nay khi mở trang) ---- */
-const SLOTS = [[1, 45, 'close0145'], [8, 0, 'recap08'], [12, 0, 'snap12'], [16, 0, 'trend16'], [20, 0, 'plan20'], [21, 30, 'range2130'], [23, 0, 'mid23']];
+/* ---- Post schedule + events (computed from candles, so today's posts also appear when the page is opened) ---- */
+const SLOTS = [[1, 0, 'recap08'], [5, 0, 'snap12'], [9, 0, 'trend16'], [13, 0, 'plan20'], [14, 30, 'range2130'], [16, 0, 'mid23'], [18, 45, 'close0145']];   // UTC
 function detectEvents(W0, now) {
   const B = D.m, ev = []; let cool = -1;
   for (let i = 4; i < B.length; i++) { const te = B[i].t + 900; if (te < W0) continue; if (te > now) break; if (i <= cool) continue;
@@ -235,293 +230,183 @@ function detectEvents(W0, now) {
   for (let d = sessionDayOf(W0); d <= sessionDayOf(now); d += DAY) { const a = analyzeAt(d, now); if (a.brk && a.brk.te >= W0 && a.brk.te <= now) ev.push({ type: 'ev_break', t: a.brk.te, day: d }); }
   return ev; }
 function buildFeed(now) {
-  const W0 = vm0(now) - DAY + 20 * 3600, end = D.m.length ? D.m[D.m.length - 1].t + 900 : 0, out = [], v0 = vm0(now);
+  const W0 = vm0(now) - DAY + 13 * 3600, end = D.m.length ? D.m[D.m.length - 1].t + 900 : 0, out = [], v0 = vm0(now);
   for (const vm of [v0 - DAY, v0]) for (const [h, m, type] of SLOTS) { const t = vm + h * 3600 + m * 60; if (t >= W0 && t <= now && t <= end) out.push({ id: type + ':' + t, type, t, kind: 'slot' }); }
   for (const e of detectEvents(W0, Math.min(now, end))) out.push({ ...e, id: e.type + ':' + e.t, kind: 'event' });
   out.sort((a, b) => b.t - a.t || (a.kind === 'slot' ? -1 : 1)); return out.slice(0, 40); }
 
 
-/* ===== Giọng văn: biến thể theo ngày + khoá (không lặp câu giống nhau trong ngày) ===== */
-let DSEED = '', USEDI = {}, USEDS = new Set(), PICK = {};
-function choose(fam, arr, pref) { if (PICK[fam] !== undefined) return PICK[fam]; const n = arr.length, strs = arr.map(a => EN() ? a[0] : a[1]); let idx = -1; const ui = USEDI[fam] || (USEDI[fam] = new Set());
-  for (let k = 0; k < n && idx < 0; k++) { const j = (pref + k) % n; if (!ui.has(j) && !USEDS.has(strs[j])) idx = j; }
-  for (let k = 0; k < n && idx < 0; k++) { const j = (pref + k) % n; if (!USEDS.has(strs[j])) idx = j; }
-  if (idx < 0) idx = pref % n; ui.add(idx); USEDS.add(strs[idx]); PICK[fam] = idx; return idx; }
-function V(key, arr) { const i = choose(key, arr, hash(DSEED + key)); return EN() ? arr[i][0] : arr[i][1]; }
-const dW = d => d === 1 ? T('up', 'tăng') : d === -1 ? T('down', 'giảm') : T('flat', 'đi ngang');
-const trendTxt_old = s => T('H1 ' + dW(s.b1) + ', H4 ' + dW(s.b4) + (s.bias ? ' → aligned ' + dW(s.bias) : ' → not aligned') + ' · H1 ADX ' + fL(s.adx, 0) + (s.adx >= 25 ? '' : ' (below 25)'),
-  'H1 ' + dW(s.b1) + ', H4 ' + dW(s.b4) + (s.bias ? ' → cùng chiều ' + dW(s.bias) : ' → chưa đồng thuận') + ' · ADX H1 ' + fL(s.adx, 0) + (s.adx >= 25 ? '' : ' (dưới 25)'));
-const chopTxt_old = s => s.chop == null ? T('H4 CHOP: not enough data', 'CHOP H4: chưa đủ dữ liệu') : T('H4 CHOP ' + fL(s.chop, 1) + ' → ' + (s.chopOk ? 'trending ✓' : 'ranging ✗ (above ' + fL(CHOP_MAX, 1) + ')'), 'CHOP H4 ' + fL(s.chop, 1) + ' → ' + (s.chopOk ? 'có xu hướng ✓' : 'đi ngang ✗ (trên ' + fL(CHOP_MAX, 1) + ')'));
-function fundInterp(f) { if (f == null) return ''; if (f > 0.0003) return T('longs paying shorts, longs look crowded', 'bên Long trả phí cho Short, Long đang đông'); if (f > 0.00005) return T('slightly positive, mild long bias', 'dương nhẹ, hơi nghiêng về Long'); if (f < -0.0001) return T('shorts paying longs, shorts look crowded', 'bên Short trả phí cho Long, Short đang đông'); if (f < -0.00001) return T('slightly negative, mild short bias', 'âm nhẹ, hơi nghiêng về Short'); return T('near neutral', 'gần trung tính'); }
-function lsInterp(v, top) { if (v == null) return ''; if (v >= 1.5) return T(top ? 'top traders lean long' : 'most accounts are long', top ? 'top trader nghiêng Long' : 'đa số tài khoản đang Long'); if (v <= 0.8) return T(top ? 'top traders lean short' : 'most accounts are short', top ? 'top trader nghiêng Short' : 'đa số tài khoản đang Short'); return T('fairly balanced', 'khá cân bằng'); }
-const whyEN = w => ({ 'Dừng lỗ': 'stopped out', 'TP1 + trailing': 'TP1 hit, rest closed by trailing stop', 'TP1 + hoà vốn': 'TP1 hit, rest closed at breakeven', 'TP1 + hết 48h': 'TP1 hit, rest closed at the 48h limit', 'Hết 48h': 'closed at the 48h limit' }[w] || 'closed');
-const whyL = w => EN() ? whyEN(w) : w;
+/* ===== Post writer (English only) =====
+   Every post: hook (tension/question) -> price + bull/bear levels -> ONE plain-English stat -> bot line -> question -> hashtags -> disclaimer.
+   Variants are picked deterministically from date + kind (+ event time), so reloading never changes a post and neighbouring days differ. */
+const KIND_EN = { recap08: 'Overnight recap', snap12: 'Asia midday check', trend16: 'Europe-open trend read', plan20: 'US session game plan', range2130: 'US range locked', mid23: 'Mid-session update', close0145: 'US session wrap', ev_break: 'Range breakout', ev_move: 'Sharp move', ev_cross: "Yesterday's level", ev_fund: 'Funding flip', ev_oi: 'Open interest shift' };
+const KIND_TAG = { recap08: '#MarketRecap', snap12: '#CryptoMarket', trend16: '#TechnicalAnalysis', plan20: '#TradingPlan', range2130: '#Breakout', mid23: '#USSession', close0145: '#TradingRecap', ev_break: '#Breakout', ev_move: '#Volatility', ev_cross: '#PriceAction', ev_fund: '#Funding', ev_oi: '#OpenInterest' };
+/* Weekly track record. Only REAL closed bot trades belong here, as { t: close time (unix s), r: result in R }.
+   It is empty on purpose (the bot has no real trades yet), so no record line is ever shown and nothing is invented. */
+const BOT_RECORD = [];
+function recordLine(now) { const w = BOT_RECORD.filter(x => x && isFinite(x.t) && isFinite(x.r) && x.t > now - 7 * DAY && x.t <= now); if (!w.length) return null;
+  const win = w.filter(x => x.r > 0).length, loss = w.filter(x => x.r < 0).length, R = w.reduce((q, x) => q + x.r, 0); return '📊 Bot record, last 7 days: ' + win + 'W ' + loss + 'L (' + (R >= 0 ? '+' : '-') + Math.abs(R).toFixed(1) + 'R, real trades only)'; }
 
-/* ---- khối dữ liệu ---- */
-const snapLine_old = s => T('BTC ' + fP(s.px) + (s.chg != null ? ' · 24h ' + pctL(s.chg) : '') + (s.qv != null ? ' · vol ' + volTxt(s.qv) : '') + (s.today != null ? ' · today ' + pctL(s.today) : ''),
-  'BTC giá ' + fP(s.px) + (s.chg != null ? ' · 24h ' + pctL(s.chg) : '') + (s.qv != null ? ' · KL ' + volTxt(s.qv) : '') + (s.today != null ? ' · hôm nay ' + pctL(s.today) : ''));
-const levelsLine_old = s => { const p = []; if (s.yH != null) p.push(T('Yesterday ', 'Hôm qua ') + fP(s.yL) + '–' + fP(s.yH)); if (s.wH != null) p.push(T('Week ', 'Tuần này ') + fP(s.wL) + '–' + fP(s.wH)); return p.length ? p.join(' · ') : null; };
-function emaLine(s) { if (!(s.e20 > 0)) return null; const ab = s.px > s.e20 && s.px > s.e50, be = s.px < s.e20 && s.px < s.e50;
-  return T('M15 EMA20 ' + fP0(s.e20) + ' / EMA50 ' + fP0(s.e50) + ': price is ' + (ab ? 'above both' : be ? 'below both' : 'between them'), 'EMA20 ' + fP0(s.e20) + ' / EMA50 ' + fP0(s.e50) + ' (M15): giá ' + (ab ? 'trên cả hai' : be ? 'dưới cả hai' : 'nằm giữa hai đường')); }
-function posShort(s) { const p = []; if (s.fund != null) p.push('funding ' + fundTxt(s.fund)); if (s.oiUsd != null) p.push('OI ' + volTxt(s.oiUsd) + (s.oiChg != null ? ' (24h ' + pctL(s.oiChg, 1) + ')' : '')); if (s.gls != null) p.push('L/S ' + fL(s.gls, 2)); if (s.tls != null) p.push(T('top traders ', 'top trader ') + fL(s.tls, 2)); return p.length ? p.join(' · ') : null; }
-function posLines(s) { const L = [];
-  if (s.fund != null) L.push('• Funding ' + fundTxt(s.fund) + ' (' + fundInterp(s.fund) + ')');
-  if (s.oiUsd != null) L.push('• ' + T('Open interest ', 'OI ') + volTxt(s.oiUsd) + (s.oiChg != null ? ', 24h ' + pctL(s.oiChg) : ''));
-  if (s.gls != null) L.push('• ' + T('Global long/short accounts ', 'Long/Short tài khoản toàn sàn ') + fL(s.gls, 2) + ' (' + lsInterp(s.gls, false) + ')');
-  if (s.tls != null) L.push('• ' + T('Top trader positions ', 'Vị thế top trader ') + fL(s.tls, 2) + ' (' + lsInterp(s.tls, true) + ')');
-  return L; }
-function planTxt(s, a) { const up = s.bias === 1;
-  if (s.chop != null && !s.chopOk) return T('stay out. CHOP says ranging, so BTC is skipped for the whole session.', 'đứng ngoài. CHOP cho thấy thị trường đi ngang nên bỏ qua BTC cả phiên.');
-  if (!s.bias) return T('stay out while H1 and H4 disagree; a trade only comes into play once both line up.', 'đứng ngoài khi H1 và H4 chưa cùng chiều; chỉ xét lệnh khi hai khung đồng thuận.');
-  if (s.adx < 25) return T('stay out while H1 ADX is below 25. If ADX gets to 25+ and price closes ' + (up ? 'above the range high' : 'below the range low') + ', a ' + (up ? 'LONG' : 'SHORT') + ' comes into play.', 'đứng ngoài khi ADX H1 dưới 25. Nếu ADX lên 25+ và giá đóng ' + (up ? 'trên đỉnh vùng' : 'dưới đáy vùng') + ' thì mới xét ' + (up ? 'LONG' : 'SHORT') + '.');
-  return T((up ? 'LONG if an M15 candle closes above the range high' + (a && a.rangeDone ? ' ' + fP(a.H) : '') : 'SHORT if an M15 candle closes below the range low' + (a && a.rangeDone ? ' ' + fP(a.L) : '')) + ', with VWAP agreeing, between 21:45 and 01:45 VN. A break against the trend is ignored.',
-    (up ? 'LONG nếu nến M15 đóng trên đỉnh vùng' + (a && a.rangeDone ? ' ' + fP(a.H) : '') : 'SHORT nếu nến M15 đóng dưới đáy vùng' + (a && a.rangeDone ? ' ' + fP(a.L) : '')) + ', VWAP đồng thuận, trong khung 21:45–01:45 VN. Phá ngược xu hướng thì bỏ qua.'); }
-function botLine(a, t) { const e = EN();
-  if (!a.rangeDone) return T('Not enough data for the 20:30–21:30 range.', 'Chưa đủ dữ liệu vùng 20:30–21:30.');
-  if (a.chop != null && !a.chopOk) return T('Bot stayed out: CHOP ' + fL(a.chop, 1) + ' > ' + fL(CHOP_MAX, 1) + ' (ranging market).' + (a.brk ? ' An M15 candle closed ' + (a.brk.d === 1 ? 'above' : 'below') + ' the range at ' + vnHM(a.brk.te) + ', but the CHOP filter blocked it.' : ''),
-    'Bot đứng ngoài vì CHOP ' + fL(a.chop, 1) + ' > ' + fL(CHOP_MAX, 1) + ' (thị trường đi ngang).' + (a.brk ? ' Có nến M15 đóng ' + (a.brk.d === 1 ? 'trên' : 'dưới') + ' vùng lúc ' + vnHM(a.brk.te) + ' nhưng bộ lọc CHOP không cho vào.' : ''));
-  if (a.sig && a.trade) { const side = a.sig.d === 1 ? 'LONG' : 'SHORT', st = a.done ? T('closed: ', 'đã đóng: ') + whyL(a.why) : T('still open', 'đang mở') + (a.half ? T(', 50% taken at TP1', ', đã chốt 50% ở TP1') : '');
-    return T(side + ' signal at ' + vnHM(a.sig.t + 900) + ', entry ' + fP(a.entry) + ' (SL ' + fP(a.sl0) + ', TP1 ' + fP(a.tp1) + '). Result (' + st + '): ' + pctL(a.move) + ' in the trade direction (' + (a.R >= 0 ? '+' : '-') + Math.abs(a.R).toFixed(2) + 'R, before fees).' + (a.move < 0 ? ' This one is a loser.' : ''),
-      'Tín hiệu ' + side + ' lúc ' + vnHM(a.sig.t + 900) + ', vào ' + fP(a.entry) + ' (SL ' + fP(a.sl0) + ', TP1 ' + fP(a.tp1) + '). Kết quả (' + st + '): ' + pctL(a.move) + ' theo hướng lệnh (' + (a.R >= 0 ? '+' : '−') + Math.abs(a.R).toFixed(2).replace('.', ',') + 'R, chưa trừ phí).' + (a.move < 0 ? ' Lệnh này lỗ.' : '')); }
-  if (a.sig) return T('A ' + (a.sig.d === 1 ? 'LONG' : 'SHORT') + ' signal fired at ' + vnHM(a.sig.t + 900) + '; entry comes on the next candle open.', 'Tín hiệu ' + (a.sig.d === 1 ? 'LONG' : 'SHORT') + ' xuất hiện lúc ' + vnHM(a.sig.t + 900) + '; vào lệnh ở giá mở nến kế.');
-  if (a.brk) return T('An M15 candle closed ' + (a.brk.d === 1 ? 'above the range high' : 'below the range low') + ' at ' + vnHM(a.brk.te) + ' but it was not valid: ' + brkWhy(a.brk).join(', ') + ' → stayed out.', 'Có nến M15 đóng ' + (a.brk.d === 1 ? 'trên đỉnh' : 'dưới đáy') + ' vùng lúc ' + vnHM(a.brk.te) + ' nhưng không hợp lệ: ' + brkWhy(a.brk).join(', ') + ' → đứng ngoài.');
-  return T('No M15 close outside the range so far → no trade.', 'Chưa có nến M15 nào đóng ngoài vùng → chưa có lệnh.'); }
-function brkWhy(b) { const w = []; if (b.d !== b.bias) w.push(b.bias ? T('against the H1/H4 trend', 'ngược xu hướng H1/H4') : T('H1 and H4 not aligned', 'H1 và H4 chưa cùng chiều')); if (!(b.adx >= 25)) w.push(T('H1 ADX ' + fL(b.adx, 0) + ' < 25', 'ADX H1 ' + fL(b.adx, 0) + ' < 25')); if (b.d === b.bias && !b.vwap) w.push(T('VWAP not confirming', 'VWAP không đồng thuận')); if (!w.length) w.push(T('filters not met', 'chưa đạt bộ lọc')); return w; }
-function hypoLine(h) { if (!h) return null; const v = h.move > 0.25 ? T('staying out missed a move', 'đứng ngoài đã bỏ lỡ một nhịp') : h.move < -0.25 ? T('staying out avoided a loss', 'đứng ngoài đã tránh được một nhịp lỗ') : T('roughly flat, so staying out cost nothing', 'gần như đi ngang, đứng ngoài không mất gì');
-  return T('Hypothetical (not a real trade): the blocked ' + (h.d === 1 ? 'long' : 'short') + ' breakout, entered at ' + fP(h.e) + ', would be ' + pctL(h.move) + (h.final ? ' by 01:45' : ' so far') + ' before fees → ' + v + '.',
-    'Giả định (không phải lệnh thật): nếu vào ' + (h.d === 1 ? 'Long' : 'Short') + ' theo cú phá bị chặn ở ' + fP(h.e) + ', ' + (h.final ? 'tới 01:45' : 'đến giờ') + ' sẽ ' + pctL(h.move) + ' (chưa trừ phí) → ' + v + '.'); }
+const dayNum = p => Math.floor(p.t / DAY), evSalt = p => p.kind === 'event' ? hash(String(p.t)) : 0;
+const pick = (p, slot, arr) => arr[(dayNum(p) + hash(p.type + slot) + evSalt(p)) % arr.length];
+const n0 = fP0, ut = t => iso(t).slice(11, 16) + ' UTC';
+const sg = (x, d = 1) => x == null || !isFinite(x) ? '—' : (x >= 0 ? '+' : '-') + Math.abs(x).toFixed(d) + '%';
+const ab = (x, d = 1) => Math.abs(x).toFixed(d) + '%';
+const r1 = x => String(Math.round(x * 10) / 10);
+const dWord = d => d === 1 ? 'up' : d === -1 ? 'down' : 'flat';
+const biasWord = s => s.bias === 1 ? 'bullish' : s.bias === -1 ? 'bearish' : 'undecided';
+const biasPlain = s => s.bias === 1 ? 'bullish (the 1H and 4H trends both point up)' : s.bias === -1 ? 'bearish (the 1H and 4H trends both point down)' : 'undecided (1H is ' + dWord(s.b1) + ', 4H is ' + dWord(s.b4) + ', no agreement)';
+const BULL = ['buyers in control', 'bulls take over', 'momentum flips up', 'the path opens higher'], BEAR = ['sellers take over', 'bears in control', 'momentum flips down', 'the path opens lower'];
+const BULL_HOLD = ['buyers in control', 'bulls in charge', 'the path opens higher'], BEAR_STAY = ['sellers in control', 'bears in charge', 'the path stays lower'];
 
-/* ---- bình luận "What I'm watching" theo luật ---- */
-function watchSents(s, key, chopFirst) { const x = s, px = s.px, out = [], c = fL(x.chop, 1);
-  const above = x.yH && px > x.yH, nearHi = x.yH && !above && px >= x.yH * 0.99, nearLo = x.yL && px >= x.yL && px <= x.yL * 1.01, below = x.yL && px < x.yL;
-  const oiUp = x.oiChg != null && x.oiChg > 1.5, oiDn = x.oiChg != null && x.oiChg < -1.5, up24 = x.chg != null && x.chg > 0.5, dn24 = x.chg != null && x.chg < -0.5;
-  if (x.chop != null && !x.chopOk) out.push(V('w:chop', [
-    ['CHOP is ' + c + ', so I expect choppy trade and will be patient rather than chase.', 'CHOP ' + c + ' nên mình dự kiến giá đi ngang, kiên nhẫn chứ không đuổi giá.'],
-    ['H4 CHOP at ' + c + ' reads range-bound; breakouts tend to fail in this regime, so patience comes first.', 'CHOP H4 ' + c + ' cho thấy thị trường đi ngang; phá vùng thường dễ thất bại, nên ưu tiên kiên nhẫn.'],
-    ['With CHOP at ' + c + ' the market looks messy. I would rather wait for a clean trend than guess.', 'CHOP ' + c + ' cho thấy thị trường khá nhiễu. Mình thà chờ xu hướng rõ còn hơn đoán mò.'],
-    ['CHOP ' + c + ' is above my 42.5 cutoff, so the bot sits out unless that changes.', 'CHOP ' + c + ' vượt ngưỡng 42,5 của mình, nên bot đứng ngoài trừ khi chỉ số này đổi.'],
-    ['Range-bound by CHOP (' + c + '). I am not forcing trades in a market like this.', 'Thị trường đi ngang theo CHOP (' + c + '). Mình không ép lệnh trong điều kiện như vậy.'],
-    ['CHOP at ' + c + ' tells me to respect the chop: smaller expectations, more patience.', 'CHOP ' + c + ' nhắc mình tôn trọng nhịp đi ngang: kỳ vọng nhỏ hơn, kiên nhẫn hơn.']]));
-  else if (x.chop != null) out.push(V('w:trend', [
-    ['CHOP ' + c + ' points to a trending tape, so a clean range break would be worth watching.', 'CHOP ' + c + ' cho thấy thị trường có xu hướng, nên một cú phá vùng rõ ràng đáng để theo dõi.'],
-    ['Trending by CHOP (' + c + '); I will watch whether the US open extends it.', 'Có xu hướng theo CHOP (' + c + '); mình sẽ xem phiên Mỹ có kéo dài nó không.'],
-    ['With CHOP at ' + c + ', trend continuation is possible, but nothing is guaranteed.', 'Với CHOP ' + c + ', xu hướng có thể tiếp diễn, nhưng không có gì chắc chắn.']]));
-  if (nearHi && oiUp) out.push(V('w:hiOi', [
-    ['Price is near yesterday\'s high (' + fP(x.yH) + ') while open interest rose ' + pctL(x.oiChg, 1) + ' in 24h, which can be breakout fuel if buyers keep pushing.', 'Giá gần đỉnh hôm qua (' + fP(x.yH) + ') trong khi OI tăng ' + pctL(x.oiChg, 1) + ' trong 24h, có thể là lực cho cú phá lên nếu bên mua tiếp tục đẩy.'],
-    ['Sitting close to yesterday\'s high with OI up ' + pctL(x.oiChg, 1) + ': new positions are building, so a break could run, or fail fast.', 'Giá sát đỉnh hôm qua và OI tăng ' + pctL(x.oiChg, 1) + ': vị thế mới đang mở, cú phá có thể chạy tiếp hoặc thất bại nhanh.'],
-    ['Near yesterday\'s high and OI climbing ' + pctL(x.oiChg, 1) + '. Worth watching for a breakout, but confirmation matters.', 'Gần đỉnh hôm qua và OI tăng ' + pctL(x.oiChg, 1) + '. Đáng theo dõi cú phá lên, nhưng cần xác nhận.']]));
-  else if (above) out.push(V('w:above', [
-    ['Price is above yesterday\'s high (' + fP(x.yH) + '), so buyers have the upper hand for now' + (oiDn ? ', though falling OI means some of that may be short covering.' : ', but it still needs to hold.'), 'Giá đang trên đỉnh hôm qua (' + fP(x.yH) + '), nên bên mua đang chiếm ưu thế lúc này' + (oiDn ? ', dù OI giảm nghĩa là một phần có thể do Short đóng lệnh.' : ', nhưng vẫn cần giữ được.')],
-    ['Trading above yesterday\'s high (' + fP(x.yH) + ') is constructive' + (oiDn ? '; with OI down ' + pctL(x.oiChg, 1) + ' I would want fresh positions before trusting it.' : ', as long as it holds on a pullback.'), 'Giao dịch trên đỉnh hôm qua (' + fP(x.yH) + ') là tín hiệu tích cực' + (oiDn ? '; với OI giảm ' + pctL(x.oiChg, 1) + ' mình muốn thấy vị thế mới trước khi tin.' : ', miễn là giữ được khi điều chỉnh.')],
-    ['Above yesterday\'s high (' + fP(x.yH) + ')' + (oiDn ? ', but OI fell ' + pctL(x.oiChg, 1) + ' in 24h, so the move may lack new buyers.' : '. A retest that holds would be a good sign.'), 'Trên đỉnh hôm qua (' + fP(x.yH) + ')' + (oiDn ? ', nhưng OI giảm ' + pctL(x.oiChg, 1) + ' trong 24h nên nhịp tăng có thể thiếu người mua mới.' : '. Nếu quay lại kiểm tra mà vẫn giữ được thì là dấu hiệu tốt.')],
-    ['BTC is holding over yesterday\'s high (' + fP(x.yH) + ')' + (oiDn ? '; the OI drop of ' + pctL(x.oiChg, 1) + ' says caution.' : '; follow-through would confirm strength.'), 'BTC đang giữ trên đỉnh hôm qua (' + fP(x.yH) + ')' + (oiDn ? '; OI giảm ' + pctL(x.oiChg, 1) + ' nhắc nên thận trọng.' : '; nếu có lực đi tiếp thì sức mạnh được xác nhận.')],
-    ['Buyers are in control above ' + fP(x.yH) + ' (yesterday\'s high) for now; a drop back under it would be the warning sign.', 'Bên mua đang kiểm soát trên ' + fP(x.yH) + ' (đỉnh hôm qua) lúc này; quay lại dưới mức đó sẽ là tín hiệu cảnh báo.']]));
-  else if (nearLo && oiUp) out.push(V('w:loOi', [['Price is near yesterday\'s low (' + fP(x.yL) + ') with OI up ' + pctL(x.oiChg, 1) + ', so a breakdown is possible if sellers stay in control.', 'Giá gần đáy hôm qua (' + fP(x.yL) + ') và OI tăng ' + pctL(x.oiChg, 1) + ', nên có thể thủng đáy nếu bên bán vẫn nắm thế chủ động.'], ['Hovering over yesterday\'s low (' + fP(x.yL) + ') while OI builds ' + pctL(x.oiChg, 1) + '; a loss of that level could speed things up.', 'Giá lơ lửng trên đáy hôm qua (' + fP(x.yL) + ') khi OI tăng ' + pctL(x.oiChg, 1) + '; mất mức này có thể làm nhịp giảm nhanh hơn.']]));
-  else if (below) out.push(V('w:below', [['Price is below yesterday\'s low (' + fP(x.yL) + '), so sellers have the upper hand for now.', 'Giá đang dưới đáy hôm qua (' + fP(x.yL) + '), nên bên bán đang chiếm ưu thế lúc này.'], ['Trading under yesterday\'s low (' + fP(x.yL) + '); reclaiming it would take some pressure off.', 'Giá nằm dưới đáy hôm qua (' + fP(x.yL) + '); lấy lại được mức này sẽ giảm bớt áp lực.']]));
-  else if (nearHi) out.push(V('w:hi', [['Price is pressing yesterday\'s high (' + fP(x.yH) + '); a close above it would shift the tone, a rejection keeps the range intact.', 'Giá đang áp sát đỉnh hôm qua (' + fP(x.yH) + '); đóng nến trên mức này sẽ đổi sắc thái, bị từ chối thì vùng đi ngang vẫn còn.']]));
-  else if (oiDn) out.push(V('w:oiDn', [['Open interest fell ' + pctL(x.oiChg, 1) + ' in 24h, which suggests positions are being closed and moves may lack follow-through.', 'OI giảm ' + pctL(x.oiChg, 1) + ' trong 24h, cho thấy vị thế đang được đóng và các nhịp giá có thể thiếu lực đi tiếp.']]));
-  if (x.fund != null && x.fund < -0.00001 && up24) out.push(V('w:sq', [['Funding is negative (' + fundTxt(x.fund) + ') while price is up ' + pctL(x.chg, 1) + ' in 24h: shorts are paying, so a short squeeze is possible, though not certain.', 'Funding âm (' + fundTxt(x.fund) + ') trong khi giá tăng ' + pctL(x.chg, 1) + ' trong 24h: bên Short đang trả phí, nên có thể có short squeeze, dù không chắc.']]));
-  else if (x.fund != null && x.fund > 0.0003 && dn24) out.push(V('w:lq', [['Funding is high (' + fundTxt(x.fund) + ') while price is down ' + pctL(x.chg, 1) + ': crowded longs could be forced out if the drop continues.', 'Funding cao (' + fundTxt(x.fund) + ') trong khi giá giảm ' + pctL(x.chg, 1) + ': Long đông có thể bị ép thoát nếu giá tiếp tục giảm.']]));
-  else if (x.fund != null && x.fund > 0.0003) out.push(V('w:fh', [['Funding is elevated at ' + fundTxt(x.fund) + ', a sign of crowded longs; that can unwind quickly.', 'Funding ở mức cao ' + fundTxt(x.fund) + ', dấu hiệu Long đông; có thể bị xả nhanh.']]));
-  if (x.gls != null && x.gls >= 2) out.push(V('w:ls', [['The global long/short account ratio is ' + fL(x.gls, 2) + ': accounts are heavily long, and crowded positioning can reverse.', 'Tỷ lệ tài khoản Long/Short toàn sàn là ' + fL(x.gls, 2) + ': nhiều tài khoản đang Long, vị thế đông có thể đảo chiều.']]));
-  else if (x.gls != null && x.gls <= 0.7) out.push(V('w:ls', [['The global long/short ratio is ' + fL(x.gls, 2) + ': accounts lean short, which can fuel a squeeze higher.', 'Tỷ lệ Long/Short toàn sàn là ' + fL(x.gls, 2) + ': tài khoản nghiêng Short, có thể tạo lực đẩy lên.']]));
-  if (!out.length) out.push(V('w:none', [['Nothing stands out in the data yet, so I am staying patient.', 'Số liệu chưa có điểm nào nổi bật, nên mình kiên nhẫn quan sát.'], ['No clear edge in the numbers right now; I would rather wait for a cleaner setup.', 'Hiện số liệu chưa cho lợi thế rõ ràng; mình chờ một thiết lập sạch hơn.']]));
-  if (x.chop != null && !chopFirst && out.length > 1) out.push(out.shift());
-  return out.slice(0, 3); }
+function nearLv(s) { const px = s.px, c = [[s.yH, "yesterday's high"], [s.yL, "yesterday's low"], [s.hi24, '24h high'], [s.lo24, '24h low'], [s.wH, "this week's high"], [s.wL, "this week's low"]].filter(x => x[0] > 0); let up = null, dn = null;
+  for (const [v, n] of c) { if (v > px * 1.0008 && (!up || v < up.v)) up = { v, n }; if (v < px * 0.9992 && (!dn || v > dn.v)) dn = { v, n }; }
+  return { up: up || { v: px * 1.005, n: '0.5% above price' }, dn: dn || { v: px * 0.995, n: '0.5% below price' } }; }
+const defLv = (p, s) => { const l = nearLv(s); return ['🟢 Above ' + n0(l.up.v) + ' (' + l.up.n + ') → ' + pick(p, 'bull', BULL), '🔴 Below ' + n0(l.dn.v) + ' (' + l.dn.n + ') → ' + pick(p, 'bear', BEAR)]; };
 
+/* plain-English market stats; the post uses exactly one, the Long view adds the others */
+function insights(s) { const o = {};
+  if (s.gls != null) { const r = s.gls; o.crowd = r >= 1.25 ? ['⚠️', r1(r) + ' traders are long for every 1 short. Crowded side often gets squeezed.'] : r <= 0.8 ? ['⚠️', r1(1 / r) + ' traders are short for every 1 long. Crowded shorts can fuel a squeeze higher.'] : ['⚖️', 'Longs and shorts are evenly matched, so no crowded side to squeeze. A move needs real conviction.', 'neutral']; }
+  if (s.fund != null) { const f = s.fund; o.fund = f >= 0.0003 ? ['💸', 'Longs are paying a hefty fee to keep their bets open. Bulls are crowded and the trade is getting expensive.'] : f > 0.00005 ? ['💸', 'Longs pay shorts a small fee to hold positions: a mild bullish lean, nothing extreme.'] : f <= -0.0001 ? ['💸', 'Shorts are paying longs to keep their bets open. Bears are crowded, which can fuel a squeeze.'] : ['💸', 'The fee to hold a position is near zero, so nobody is overpaying for their view.', 'neutral']; }
+  if (s.oiChg != null) { if (s.oiChg >= 3) o.oi = ['📈', 'Open bets (open interest) are up ' + ab(s.oiChg) + ' in 24h. Fresh money is entering, which usually fuels bigger moves.']; else if (s.oiChg <= -3) o.oi = ['📉', 'Open bets (open interest) are down ' + ab(s.oiChg) + ' in 24h. Traders are closing out, so moves lack fresh conviction.']; }
+  return o; }
+function insightFor(c) { const p = c.p, s = c.s, ins = insights(s), k = p.type;
+  if (k === 'ev_fund') { const toNeg = p.to < 0; ins.main = toNeg ? ['💸', 'Shorts now pay longs a fee to hold. Bears are getting crowded, and that can fuel a squeeze.'] : ['💸', 'Longs now pay shorts a fee to hold. Bulls are getting more confident, so watch for overcrowding.']; delete ins.fund; }
+  else if (k === 'ev_oi') { const up = p.chg >= 0, flat = p.pchg != null && Math.abs(p.pchg) < 0.3, pu = p.pchg != null ? p.pchg >= 0 : null;
+    ins.main = ['📊', up ? (flat ? 'Traders are opening lots of new bets while price barely moves. A bigger move may be loading in either direction.' : pu ? 'Price and open bets are both rising, which usually means new buyers are entering.' : 'Open bets are rising as price falls, which often means new sellers are piling in.')
+      : (flat ? 'Open bets are shrinking while price is flat: traders are quietly closing positions.' : pu ? 'Open bets are falling as price rises, which suggests shorts are covering rather than new buyers arriving.' : 'Open bets are falling with price, which suggests longs are closing or getting liquidated.')]; delete ins.oi; }
+  const all = ['crowd', 'fund', 'oi'].filter(x => ins[x]), keys = all.some(x => ins[x][2] !== 'neutral') ? all.filter(x => ins[x][2] !== 'neutral') : all; let main = ins.main || null; if (!main && keys.length) { const key = keys[(dayNum(p) + hash(k + 'ins')) % keys.length]; main = ins[key].slice(0, 2); delete ins[key]; }
+  return { main, more: Object.values(ins).filter(x => Array.isArray(x)).map(x => x.slice(0, 2)) }; }
 
-/* ===== Nhãn loại bài, câu hỏi, soạn bài ===== */
-const KIND_VI = { recap08: 'Tổng kết sáng', snap12: 'Tổng quan giữa ngày', trend16: 'Xu hướng buổi chiều', plan20: 'Kế hoạch trước phiên', range2130: 'Vùng giá đã hình thành', mid23: 'Cập nhật giữa phiên', close0145: 'Tổng kết phiên', ev_break: 'Sự kiện: phá vùng', ev_move: 'Sự kiện: biến động ≥1%/giờ', ev_cross: 'Sự kiện: qua đỉnh/đáy hôm qua', ev_fund: 'Sự kiện: funding đổi dấu', ev_oi: 'Sự kiện: OI đổi ≥3%/4h' };
-const KIND_EN = { recap08: 'Morning recap', snap12: 'Midday snapshot', trend16: 'Afternoon outlook', plan20: 'Pre-session plan', range2130: 'Range formed', mid23: 'Session update', close0145: 'Session close', ev_break: 'Breakout event', ev_move: '1h move event', ev_cross: 'Level cross', ev_fund: 'Funding flip', ev_oi: 'Open interest shift' };
-const Q = {
-  recap08: [['Would you have taken last night\'s BTC setup, or sat it out?', 'Tối qua bạn sẽ vào lệnh BTC hay đứng ngoài?'], ['Does a filter that keeps you out of choppy BTC sessions help you, or cost you moves?', 'Bộ lọc giúp đứng ngoài lúc BTC đi ngang có ích cho bạn, hay khiến bạn lỡ nhịp?'], ['What is your plan for BTC today?', 'Kế hoạch của bạn với BTC hôm nay là gì?']],
-  snap12: [['Which matters more for BTC into tonight: yesterday\'s high or low?', 'Với BTC tối nay, mức nào quan trọng hơn: đỉnh hay đáy hôm qua?'], ['Do you read BTC funding and OI as bullish, bearish or neutral right now?', 'Bạn đọc funding và OI của BTC lúc này là tích cực, tiêu cực hay trung lập?'], ['Where do you think BTC goes before the US open?', 'Bạn nghĩ BTC sẽ đi đâu trước phiên Mỹ?']],
-  trend16: [['Does BTC give you a reason to trade tonight, or is it a wait?', 'BTC tối nay có cho bạn lý do để vào lệnh, hay nên chờ?'], ['How much does the CHOP reading change your BTC plan for tonight?', 'Chỉ số CHOP làm kế hoạch BTC tối nay của bạn thay đổi bao nhiêu?'], ['Will the US session confirm or break this BTC trend?', 'Phiên Mỹ sẽ xác nhận hay phá vỡ xu hướng BTC này?']],
-  plan20: [['Which way do you think BTC breaks tonight?', 'Tối nay bạn nghĩ BTC sẽ phá vùng theo hướng nào?'], ['Would you trade a BTC breakout tonight, or wait for a retest?', 'Bạn sẽ vào lệnh khi BTC phá vùng tối nay, hay chờ giá quay lại kiểm tra?'], ['Do you wait for a confirmed candle close before entering BTC?', 'Bạn có chờ nến đóng xác nhận rồi mới vào BTC không?']],
-  range2130: [['Which side of this BTC range do you trust more, long above or short below?', 'Bạn tin cạnh nào của vùng BTC này hơn: Long phía trên hay Short phía dưới?'], ['Is this BTC range wide enough to trade?', 'Vùng BTC này đã đủ rộng để giao dịch chưa?'], ['Will BTC break out cleanly or fake out first?', 'BTC sẽ phá vùng sạch hay phá giả trước?']],
-  mid23: [['Is BTC building momentum or just drifting?', 'BTC đang tạo đà hay chỉ trôi dạt?'], ['What would make you step in on BTC from here?', 'Điều gì khiến bạn vào lệnh BTC từ đây?'], ['Still waiting on BTC, or already positioned?', 'Bạn vẫn chờ BTC hay đã vào lệnh?']],
-  close0145: [['Did the BTC session give you a trade, or a lesson in patience?', 'Phiên BTC vừa rồi cho bạn một lệnh hay một bài học kiên nhẫn?'], ['How did you trade BTC tonight?', 'Tối nay bạn giao dịch BTC thế nào?'], ['Would you change anything about how you handled BTC tonight?', 'Bạn có muốn đổi điều gì về cách xử lý BTC tối nay không?']],
-  ev_break: [['Would you take this BTC breakout, or wait for a retest?', 'Bạn sẽ vào theo cú phá BTC này hay chờ hồi về kiểm tra?'], ['Real breakout or fake-out on BTC?', 'BTC phá vùng thật hay phá giả?'], ['Do you follow BTC breakouts, or fade them?', 'Bạn theo cú phá BTC hay đánh ngược?']],
-  ev_move: [['Chase it or wait for a pullback on BTC?', 'Đuổi theo hay chờ BTC điều chỉnh?'], ['Is this BTC move the start of a trend or a one-off spike?', 'Nhịp BTC này là khởi đầu xu hướng hay chỉ là cú giật một lần?'], ['Where would you look to trade BTC after a move like this?', 'Sau nhịp như vậy bạn sẽ tìm vào BTC ở đâu?']],
-  ev_cross: [['Does BTC hold this level on a retest?', 'BTC có giữ được mức này khi quay lại kiểm tra không?'], ['Breakout, or just a stop-run on BTC?', 'Phá vùng thật, hay chỉ quét stop trên BTC?'], ['What is your next target for BTC from here?', 'Mục tiêu tiếp theo của bạn cho BTC từ đây là gì?']],
-  ev_fund: [['Does the funding flip change your bias on BTC?', 'Việc funding đổi dấu có thay đổi nhận định của bạn về BTC không?'], ['Are you paying or getting paid to hold BTC perps right now?', 'Hiện bạn đang trả hay nhận phí khi giữ hợp đồng BTC?'], ['Crowded trade or just noise in BTC funding?', 'Vị thế đông hay chỉ là nhiễu ở funding BTC?']],
-  ev_oi: [['Is this BTC open interest move conviction or just positioning noise?', 'Thay đổi OI này của BTC là niềm tin thật hay chỉ là nhiễu vị thế?'], ['Does a move in OI change how you size BTC positions?', 'OI thay đổi có làm bạn đổi size lệnh BTC không?'], ['What do you read from this BTC OI shift?', 'Bạn đọc điều gì từ thay đổi OI này của BTC?']] };
-
-function planShort(s) { if (s.chop != null && !s.chopOk) return T('stay out (CHOP ranging)', 'đứng ngoài (CHOP đi ngang)'); if (!s.bias) return T('stay out (H1/H4 not aligned)', 'đứng ngoài (H1/H4 chưa cùng chiều)'); if (s.adx < 25) return T('stay out unless ADX reaches 25', 'đứng ngoài trừ khi ADX lên 25'); return T('watch for a ' + (s.bias === 1 ? 'LONG' : 'SHORT') + ' break', 'chờ cú phá ' + (s.bias === 1 ? 'LONG' : 'SHORT')); }
-const chopMeaning = s => s.chop == null ? '' : s.chopOk ? T('Trending regime: the bot may trade a clean break tonight.', 'Thị trường có xu hướng: bot được phép vào lệnh khi có cú phá rõ ràng tối nay.') : T('Ranging regime: the bot would skip tonight unless CHOP drops below ' + fL(CHOP_MAX, 1) + ' by 20:30.', 'Thị trường đi ngang: bot sẽ bỏ qua tối nay trừ khi CHOP xuống dưới ' + fL(CHOP_MAX, 1) + ' trước 20:30.');
+function whyBlocked(a, b) { const w = []; if (a.chop != null && !a.chopOk) w.push('the market is too choppy'); if (!b.bias) w.push('the 1H and 4H trends disagree'); else if (b.d !== b.bias) w.push('the break goes against the 1H/4H trend');
+  if (!(b.adx >= P.adxMin)) w.push('the 1H trend is too weak'); if (b.bias && b.d === b.bias && !b.vwap) w.push('VWAP (volume-weighted average price) is not confirming'); return w.length ? w : ['its entry filters were not met']; }
+const tradeStatus = s => s.chop == null ? 'Filter data still loading' : !s.chopOk ? 'Market too choppy (reading ' + fL(s.chop, 0) + ', limit ' + fL(CHOP_MAX, 0) + '), bot likely sits out' : s.bias ? 'Market trending enough, bot looks for ' + (s.bias === 1 ? 'long' : 'short') + ' breakouts only' : 'Trends disagree, bot waits for 1H and 4H to line up';
 function vwapOf(a) { if (a.k0 < 0 || a.iRef < a.k0) return null; let pv = 0, v = 0; for (let j = a.k0; j <= a.iRef; j++) { const x = D.m[j]; pv += (x.h + x.l + x.c) / 3 * x.v; v += x.v; } return v > 0 ? pv / v : null; }
-const secSnap = c => [T('📊 Market snapshot', '📊 Tổng quan thị trường'), [snapLine(c.s)]];
-const secLv = c => [T('📍 Key levels (low–high)', '📍 Vùng giá quan trọng (đáy–đỉnh)'), [levelsLine(c.s), emaLine(c.s)].filter(Boolean)];
-const secPos = c => [T('⚖️ Positioning', '⚖️ Vị thế'), posLines(c.s)];
-const secTr = c => [T('📈 Trend & regime', '📈 Xu hướng & trạng thái'), [trendTxt(c.s), chopTxt(c.s)]];
+function hypoLine(h) { if (!h) return ''; const v = h.move > 0.25 ? 'so sitting out cost a move' : h.move < -0.25 ? 'so sitting out dodged a loss' : 'so sitting out cost nothing'; return ' Had it traded the blocked ' + (h.d === 1 ? 'long' : 'short') + ' anyway: ' + sg(h.move) + (h.final ? ' by the close' : ' so far') + ' (hypothetical), ' + v + '.'; }
 
-function ctxOf(p) { const s = snapAt(p.t); if (!s) return null; const tonight = Math.floor((p.t + VN) / DAY) * DAY;
+/* what my bot did / is doing in the US session (strategy rules replayed on real candles) */
+function botReport(c, p, final) { const a = c.a, s = c.s; if (!a.rangeDone) return 'My bot is waiting for the US-session range (13:30–14:30 UTC). Follow so you see what it does.';
+  const hy = hypoLine(hypoOf(c.day, a, p.t)), sideOf = d => d === 1 ? 'long' : 'short';
+  if (a.chop != null && !a.chopOk) { const bk = a.brk ? ' A 15m candle closed ' + (a.brk.d === 1 ? 'above' : 'below') + ' the range at ' + ut(a.brk.te) + ', but the filter blocked it.' : ' Price has not closed outside the range.';
+    return pick(p, 'bot', ['My bot sat this one out: the market was too choppy (reading ' + fL(a.chop, 0) + ', limit ' + fL(CHOP_MAX, 0) + ').', 'No trade this session. My bot refuses to trade sideways chop (reading ' + fL(a.chop, 0) + ' vs a limit of ' + fL(CHOP_MAX, 0) + ').']) + bk + hy; }
+  if (a.sig && a.trade) { const R = (a.R >= 0 ? '+' : '-') + Math.abs(a.R).toFixed(2) + 'R', st = a.done ? 'Closed (' + a.why + '): ' + sg(a.move) + ' (' + R + ' before fees).' : 'Still open: ' + sg(a.move) + ' (' + R + ' before fees)' + (a.half ? ', half already taken at TP1.' : '.');
+    return 'My bot went ' + sideOf(a.sig.d) + ' at ' + ut(a.entryT) + ': entry ' + n0(a.entry) + ', stop ' + n0(a.sl0) + ', TP1 ' + n0(a.tp1) + '. ' + st + (a.move < 0 ? ' Losses are part of the game.' : ''); }
+  if (a.sig && a.sigTooFar) return 'My bot saw a valid ' + sideOf(a.sig.d) + ' signal but the stop would be over 6% away, so it skipped the trade.';
+  if (a.sig) return 'My bot just got a ' + sideOf(a.sig.d) + ' signal at ' + ut(a.sig.t + 900) + '. The entry comes on the next candle open.';
+  if (a.brk) return 'My bot passed on the ' + ut(a.brk.te) + ' breakout because ' + whyBlocked(a, a.brk).join(' and ') + '.' + hy;
+  return final ? pick(p, 'bot', ['My bot stayed flat: price never closed outside the range, so there was no setup.', 'No trade. The range held all session, so my bot had nothing to act on.']) : pick(p, 'bot', ['My bot is waiting: no 15m close outside the range yet. Entries stay open until 18:45 UTC. Follow so you do not miss it.', 'Still flat. The range is intact, and my bot only acts on a 15m close outside it (window ends 18:45 UTC).']); }
+
+const Qs = {
+  recap08: ['Did you trade the US session, or watch from the sidelines? 👇', 'What is your plan for BTC today? 👇', 'Would you have taken the bot\'s side overnight? 👇', 'Bulls or bears: who owns today? 👇'],
+  snap12: ['Where does BTC go before the US open? 👇', 'Quiet before the storm or just a quiet day? 👇', 'Which matters more into the US session: the high or the low? 👇', 'What is your read on BTC right now? 👇'],
+  trend16: ['Will the US session confirm this trend or break it? 👇', 'Trend follower or fader today? 👇', 'Which side do you trust more into the US open? 👇', 'Are you trading the US session, or waiting for clearer signals? 👇'],
+  plan20: ['Which way does BTC break today? 👇', 'Would you trade this session or stand aside? 👇', 'Long, short, or flat: what is your plan? 👇', 'Do you wait for the candle close before entering? 👇'],
+  range2130: ['Which side of the range do you trust more? 👇', 'Clean breakout or fake-out first? 👇', 'Long above, short below: which one triggers first? 👇', 'Where would you put your stop? 👇'],
+  mid23: ['Is BTC building momentum or just drifting? 👇', 'What would make you step in from here? 👇', 'Already positioned, or still waiting? 👇', 'Breakout or fake-out: your call? 👇'],
+  close0145: ['Did the session give you a trade or a lesson in patience? 👇', 'How did you trade BTC today? 👇', 'Would you change anything about how you played it? 👇', 'Plan or no plan: what worked for you? 👇'],
+  ev_break: ['Would you take this breakout or wait for a retest? 👇', 'Real breakout or fake-out? 👇', 'Do you follow breakouts or fade them? 👇', 'Which side are you on? 👇'],
+  ev_move: ['Chase it or wait for a pullback? 👇', 'Start of a trend or a one-off spike? 👇', 'Where would you look to trade after a move like this? 👇', 'Are you buying this or fading it? 👇'],
+  ev_cross: ['Which side are you on? 👇', 'Does BTC hold this level on a retest? 👇', 'Breakout or stop-run? 👇', 'What is your next target from here? 👇'],
+  ev_fund: ['Does this change your bias? 👇', 'Crowded trade or just noise? 👇', 'Are you paying or getting paid to hold BTC right now? 👇', 'Squeeze coming, or business as usual? 👇'],
+  ev_oi: ['Conviction or just positioning noise? 👇', 'Does this change how you size your trades? 👇', 'What do you read from this shift? 👇', 'Trap or trend: which one is it? 👇'] };
+
+/* ---- one builder per kind: returns { hook, pre[], lv[], after[], bot, xs[] (Long view only) } ---- */
+function build(c) { const p = c.p, s = c.s, a = c.a, mv = c.mv, k = p.type, px = n0(s.px), H = arr => pick(p, 'hook', arr); let r = null;
+  if (k === 'recap08') { const did = a.sig && a.trade ? 'took a trade' : 'sat out', cur = mv ? mv.cur : s.px, end = mv && mv.atEnd != null ? mv.atEnd : cur;
+    r = { hook: mv ? H(['☀️ Overnight recap: $BTC ' + sg(mv.toNow) + ' since the US session opened. Did the plan play out?', '☀️ While you slept, $BTC went from ' + n0(mv.open) + ' to ' + px + '. Who won the US session, bulls or bears?', '☀️ Good morning! $BTC is ' + (mv.toNow >= 0 ? 'up ' : 'down ') + ab(mv.toNow) + ' since the US open. Is the move done or just warming up?', '☀️ Overnight scorecard: $BTC ' + sg(mv.toNow) + ', and my bot ' + did + '. Worth staying up for?']) : '☀️ $BTC at ' + px + ' to start the day. What is the plan?',
+      pre: mv ? ['🌙 US session: ' + n0(mv.open) + ' → ' + n0(end) + ' (high ' + n0(mv.hi) + ', low ' + n0(mv.lo) + ')'] : [], lv: defLv(p, s), after: [], bot: botReport(c, p, true),
+      xs: [mv && mv.ended ? 'The US session window is 13:30–18:45 UTC. That is the only time my bot is allowed to enter a trade.' : null] }; }
+  else if (k === 'snap12') { const day = s.today != null ? sg(s.today) + ' today' : sg(s.chg) + ' in 24h', above = s.e50 > 0 && s.px > s.e50;
+    r = { hook: H(['🌏 Asia midday check: $BTC at ' + px + ', ' + day + '. Calm before the US session or a setup brewing?', '🌏 Halfway through the day: $BTC ' + sg(s.chg) + ' over 24h. Quiet market or coiled spring?', s.e50 > 0 ? '🌏 $BTC is ' + (above ? 'holding above' : 'sitting below') + ' its short-term trend line. Which way does the US session take it?' : '🌏 $BTC is at ' + px + ' with the US session ahead. Which way does it break?', '🔎 Midday scan: $BTC ' + sg(s.chg) + ' in 24h on ' + volTxt(s.qv) + ' of volume. Is anyone really trading yet?']),
+      pre: [], lv: defLv(p, s), after: [], bot: 'My bot sleeps until the US-session range forms at 13:30 UTC. Early read: ' + (s.chop == null ? 'filters still loading.' : s.chopOk ? 'the market is trending enough to trade.' : 'the market looks choppy, so it may sit out.') + ' Follow to catch the setup.',
+      xs: [s.today != null && s.chg != null ? 'Over the last 24h $BTC is ' + sg(s.chg) + ' on ' + volTxt(s.qv) + ' of volume.' : null] }; }
+  else if (k === 'trend16') { const w = s.bias === 1 ? 'long' : 'short';
+    r = { hook: H(['📈 Europe is open and the $BTC trend is ' + biasWord(s) + '. Will the US session confirm it or break it?', '📈 The 1H and 4H charts ' + (s.bias ? 'agree' : 'disagree') + ' on $BTC. ' + (s.bias ? 'Trend traders are happy. Does the US session respect it?' : 'No clear edge yet. Trade it or stand aside?'), '⏳ 4.5 hours until the US-session range starts (13:30 UTC). $BTC trend: ' + biasWord(s) + '. Ready?', '🧭 Trend check on $BTC: ' + biasWord(s) + '. Where does it break first?']),
+      pre: ['🧭 Bias: ' + biasPlain(s)], lv: defLv(p, s), after: [], bot: 'My bot only trades breakouts that match the 1H and 4H trend. Right now that means ' + (s.bias ? w + ' only' : 'nothing, since the trends disagree') + (s.chop != null && !s.chopOk ? ', and the market is choppy, so a trade is unlikely' : '') + '. Range forms at 13:30 UTC.',
+      xs: [emaLineEN(s), s.adx != null ? 'Trend strength on 1H (ADX) is ' + fL(s.adx, 0) + (s.adx >= 25 ? ': strong enough for the bot.' : ': on the weak side, and the bot wants 25 or more.') : null] }; }
+  else if (k === 'plan20') { const ps = s.chop == null ? 'filters are loading' : !s.chopOk ? 'choppy market, my bot likely sits out' : s.bias ? 'looking for ' + (s.bias === 1 ? 'longs' : 'shorts') + ' only' : 'no clear trend, so the bot waits';
+    r = { hook: H(['🎯 US session game plan for $BTC: ' + ps + '. Here is the setup before the range forms.', '🌙 The US-session range starts in 30 minutes. Will $BTC trend or chop?', '🧠 Before the US session: $BTC at ' + px + ', trend ' + biasWord(s) + ', market ' + (s.chop == null ? 'unclear' : s.chopOk ? 'trending' : 'choppy') + '. Trade it or stand aside?', '⏰ 30 minutes to the US-session range on $BTC. Bot status: ' + ps + '. What is your plan?']),
+      pre: ['🧭 Bias: ' + biasPlain(s), '🚦 Bot today: ' + tradeStatus(s)], lv: defLv(p, s), after: [], bot: pick(p, 'bot', ['The range forms 13:30–14:30 UTC. If a 15m candle closes outside it between 14:45 and 18:45 UTC, I will post the setup here. Follow so you do not miss it.', 'My bot waits for the 13:30–14:30 UTC range, then watches 15m closes until 18:45 UTC. Follow and I will post the moment it triggers.']),
+      xs: [s.chop != null ? 'The choppiness reading is ' + fL(s.chop, 0) + ' (the bot needs ' + fL(CHOP_MAX, 0) + ' or less). Higher means sideways, lower means trending.' : null, 'How the bot works: it measures the 13:30–14:30 UTC range, then enters only on a 15m close outside it, and only when the 1H and 4H trends agree. Stop and target are set by the strategy rules, never by feel.', emaLineEN(s)] }; }
+  else if (k === 'range2130') { const ok = a.rangeDone; if (!ok) return null; const w = (a.H - a.L) / a.L * 100, vw = vwapOf(a);
+    const bot = a.chop != null && !a.chopOk ? 'The market is choppy, so my bot will likely sit out even if it breaks. I follow the filters, not the noise.' : s.bias ? 'Armed: only ' + (s.bias === 1 ? 'long' : 'short') + ' breaks count, because the 1H and 4H trends both point ' + dWord(s.bias) + '. I will post the moment it triggers. Follow so you do not miss it.' : 'The 1H and 4H trends disagree, so my bot stays flat unless they line up. Watching anyway.';
+    r = { hook: H(['🎯 The $BTC US-session range is locked: ' + n0(a.L) + '–' + n0(a.H) + '. Which way does it break?', '🔒 Range set. $BTC is boxed between ' + n0(a.L) + ' and ' + n0(a.H) + ' (' + fL(w, 2) + '% wide). Breakout or fake-out first?', '⏱️ The first hour of the US session is done and $BTC is boxed in ' + fL(w, 2) + '%. Who blinks first?', '🎯 Decision time for $BTC: ' + n0(a.H) + ' above, ' + n0(a.L) + ' below. Which side are you on?']),
+      pre: ['📦 Range (13:30–14:30 UTC): ' + n0(a.L) + '–' + n0(a.H) + ', ' + fL(w, 2) + '% wide'], lv: ['🟢 Long trigger: 15m close above ' + n0(a.H), '🔴 Short trigger: 15m close below ' + n0(a.L)], after: ['🕒 Entry window: 14:45–18:45 UTC'], bot,
+      xs: [vw ? 'A break only counts if price sits on the right side of the session VWAP (volume-weighted average price), now ' + n0(vw) + ' with price ' + (s.px >= vw ? 'above' : 'below') + ' it.' : null, 'Trend context: ' + biasPlain(s) + '.'] }; }
+  else if (k === 'mid23') { const ok = a.rangeDone; if (!ok) return null; const pos = s.px > a.H ? 1 : s.px < a.L ? -1 : 0;
+    const lv = pos === 0 && a.brk ? (a.brk.d === 1 ? ['🟢 Close back above ' + n0(a.H) + ' → the breakout is on again', '🔴 Close below ' + n0(a.L) + ' → range breaks the other way'] : ['🟢 Close above ' + n0(a.H) + ' → range breaks the other way', '🔴 Close back below ' + n0(a.L) + ' → the breakdown is on again']) : pos === 1 ? ['🟢 Holds above ' + n0(a.H) + ' → breakout stays alive', '🔴 Back inside below ' + n0(a.H) + ' → breakout failed'] : pos === -1 ? ['🟢 Back above ' + n0(a.L) + ' → breakdown failed', '🔴 Stays below ' + n0(a.L) + ' → ' + pick(p, 'bear', BEAR_STAY)] : ['🟢 Close above ' + n0(a.H) + ' → ' + pick(p, 'bull', BULL), '🔴 Close below ' + n0(a.L) + ' → ' + pick(p, 'bear', BEAR)];
+    const sm = mv ? sg(mv.toNow) + ' since the session open' : '';
+    const failed = pos === 0 && !!a.brk;
+    r = { hook: failed ? H(['🕓 The breakout did not last: $BTC is back inside the US-session range. Fake-out?', '🕓 Mid-session check: $BTC poked out of the range at ' + ut(a.brk.te) + ' and is back inside. Trap or just a pause?', '🕓 That break did not hold. $BTC is inside ' + n0(a.L) + '–' + n0(a.H) + ' again. Who got trapped?', '🕓 Back in the box: $BTC lost its breakout. Do you fade it or wait?']) : pos === 0 ? H(['🕓 Halfway through the US session and $BTC is still stuck inside its range. Coiling for a move?', '🕓 Mid-session check: $BTC ' + sm + ' and still inside the box. Who cracks first?', '🕓 No breakout yet. $BTC is going nowhere inside ' + n0(a.L) + '–' + n0(a.H) + '. Calm before a move?', '🕓 The clock is ticking on the US session. $BTC is still inside its range. Patience or boredom?'])
+        : H(['🕓 $BTC is trading ' + (pos === 1 ? 'above the US-session range high (' + n0(a.H) + ')' : 'below the US-session range low (' + n0(a.L) + ')') + '. Is this the real move?', '🕓 Mid-session check: $BTC ' + sm + ' and ' + (pos === 1 ? 'pushing above' : 'breaking below') + ' the range. Follow-through or fake-out?', '🕓 The range is broken. $BTC is ' + (pos === 1 ? 'above ' + n0(a.H) : 'below ' + n0(a.L)) + '. Does it hold?', '🕓 US session, halfway: $BTC ' + sm + '. Is the breakout for real?']),
+      pre: [], lv, after: [], bot: botReport(c, p, false), xs: [pos === 0 ? 'Entry window stays open until 18:45 UTC. Price has to close a 15m candle outside the range, not just poke through it.' : null, 'Trend context: ' + biasPlain(s) + '.'] }; }
+  else if (k === 'close0145') { const end = mv && mv.atEnd != null ? mv.atEnd : s.px, toEnd = mv ? (mv.toEnd != null ? mv.toEnd : mv.toNow) : null, did = a.sig && a.trade ? 'took a trade' : 'sat out';
+    const pl = snapAt(c.S.o0 - 1800), planTxt = pl ? (pl.bias === 1 ? 'bullish bias' : pl.bias === -1 ? 'bearish bias' : 'no clear bias') + ', ' + (pl.chop == null ? 'filters unclear' : pl.chopOk ? 'trending market, trade allowed' : 'choppy market, expected to sit out') : null;
+    let res = null, verdict = ''; if (mv) { const dir = a.brk ? 'broke ' + (a.brk.d === 1 ? 'up' : 'down') + ' at ' + ut(a.brk.te) : 'never left the range'; res = 'BTC ' + dir + ', session ' + sg(toEnd);
+      if (pl && pl.chop != null && !pl.chopOk) verdict = a.trade ? ' → bot traded despite the choppy plan' : ' → bot sat out as planned ✅';
+      else if (pl && pl.bias) verdict = Math.abs(toEnd) < 0.3 ? ' → flat session, plan untested' : (toEnd > 0) === (pl.bias === 1) ? ' → plan played out ✅' : ' → plan failed ❌';
+      else verdict = ' → no directional plan'; }
+    r = { hook: mv ? H(['🌃 US session wrap: $BTC ' + sg(toEnd) + ' from the open. Plan vs reality inside.', '🌃 Session over. $BTC ran ' + n0(mv.lo) + '–' + n0(mv.hi) + '. Did the plan survive contact with the market?', '🌃 The US session just closed. $BTC ' + sg(toEnd) + ', my bot ' + did + '. Was it worth watching?', '📋 Plan vs result for the US session: $BTC ' + sg(toEnd) + ' and the bot ' + did + '. How did you do?']) : '🌃 US session wrap for $BTC at ' + px + '. How did you do?',
+      pre: [planTxt ? '📋 Plan (13:00 UTC): ' + planTxt : null, res ? '🏁 Result: ' + res + verdict : null].filter(Boolean), lv: mv ? ['🟢 Above ' + n0(mv.hi) + ' (session high) → bulls in control', '🔴 Below ' + n0(mv.lo) + ' (session low) → bears take over'] : defLv(p, s), after: [], bot: botReport(c, p, true),
+      xs: [mv ? 'The session started at ' + n0(mv.open) + ' and ended at ' + n0(end) + '.' : null] }; }
+  else if (k === 'ev_break') { const b = a.brk; if (!b) return null; const up = b.d === 1, side = up ? 'LONG' : 'SHORT', lvl = up ? a.H : a.L, chopBad = a.chop != null && !a.chopOk, enter = !!b.sig && !chopBad;
+    const tr = enter ? orbTrade({ d: b.d, sl: b.sig.sl }, { o: b.c, t: b.te }, P) : null;
+    if (enter && tr) { const z1 = b.c * (1 - 0.001), z2 = b.c * (1 + 0.001), g = up ? '🟢' : '🔴', o = up ? '🔴' : '🟢';
+      r = { hook: H(['⚡ $BTC just closed ' + (up ? 'above' : 'below') + ' the US-session range. My bot\'s ' + side + ' setup is live. Will it follow through?', '🚨 Breakout! $BTC ' + (up ? 'cleared ' : 'lost ') + n0(lvl) + ' on a 15m close at ' + ut(b.te) + '. My bot says ' + side + '. Are you with it?', '⚡ The wait is over: $BTC broke the range ' + (up ? 'up' : 'down') + ' and every filter is green. Chase it or wait for a retest?', '🎯 Setup alert: ' + side + ' on $BTC. The range broke, the trend agrees, and my bot flagged it. Will it hold?']),
+        pre: [], lv: [g + ' Entry zone: ' + n0(z1) + '–' + n0(z2) + ' (' + side + ')', o + ' Invalidation: ' + (up ? 'below ' : 'above ') + n0(tr.sl0) + ' (' + fL(tr.stopPct * 100, 1) + '% risk)'], after: ['🎯 TP1: ' + n0(tr.t1) + ' (2R), half off, the rest trails'],
+        bot: 'This is my bot\'s setup, not advice. Filters passed: 1H and 4H trends agree' + (b.vwap ? ', VWAP confirms' : '') + (a.chop != null ? ', market is trending' : '') + '. Follow for the outcome.',
+        xs: ['How the levels are set: the stop is the farther of the range midpoint or 1.2× ATR from entry (minimum 1.2%). TP1 sits at 2R: the bot takes half off there, moves its stop to breakeven and trails the rest.', 'Range: ' + n0(a.L) + '–' + n0(a.H) + ' (13:30–14:30 UTC).'] }; }
+    else if (enter) r = { hook: H(['⚡ $BTC broke the range ' + (up ? 'up' : 'down') + ', but the stop would be too wide for my bot (over 6%). Pass or chase?', '⚡ $BTC just closed ' + (up ? 'above' : 'below') + ' the range, but the risk is too big for my bot. Disciplined or timid?']), pre: [], lv: up ? ['🟢 Holds above ' + n0(lvl) + ' → breakout stays alive', '🔴 Back inside below ' + n0(lvl) + ' → failed breakout'] : ['🔴 Stays below ' + n0(lvl) + ' → sellers in control', '🟢 Back above ' + n0(lvl) + ' → likely a bear trap'], after: [], bot: 'The signal is valid, but the strategy skips trades whose stop would be more than 6% away. Rules over FOMO.', xs: [] };
+    else r = { hook: H(['⚡ $BTC broke the range ' + (up ? 'up' : 'down') + ', but my bot is sitting it out. Smart filter or missed move?', '🚧 Breakout on $BTC at ' + ut(b.te) + ', but my filters said no. Would you have taken it anyway?', '⚡ $BTC just closed ' + (up ? 'above' : 'below') + ' the range. My bot is NOT taking this one. Fake-out risk?', '🛑 Breakout without confirmation: $BTC ' + (up ? 'pushed above ' : 'dropped below ') + n0(lvl) + ' and my bot passes. Right call?']),
+      pre: [], lv: up ? ['🟢 Holds above ' + n0(lvl) + ' → breakout stays alive', '🔴 Back inside below ' + n0(lvl) + ' → failed breakout'] : ['🔴 Stays below ' + n0(lvl) + ' → sellers in control', '🟢 Back above ' + n0(lvl) + ' → likely a bear trap'], after: [],
+      bot: 'Why my bot passes: ' + whyBlocked(a, b).join('; ') + '. Rules over FOMO. Follow to see if it was right.', xs: ['Range: ' + n0(a.L) + '–' + n0(a.H) + ' (13:30–14:30 UTC), 15m close ' + n0(b.c) + ' at ' + ut(b.te) + '.'] }; }
+  else if (k === 'ev_move') { const up = p.ret >= 0, mid = (p.from + p.to) / 2, B = D.m; let q4 = 0; for (let j = p.i - 3; j <= p.i; j++) q4 += B[j].q; const ratio = s.qv ? q4 / (s.qv / 24) : null;
+    r = { hook: H(up ? ['🚀 $BTC just ripped ' + sg(p.ret) + ' in about an hour. Chase it or wait for a dip?', '⚡ Sudden momentum: $BTC ' + n0(p.from) + ' → ' + n0(p.to) + ' in 60 minutes. Breakout fuel or a blow-off top?', '🚀 Big candle alert: $BTC ' + sg(p.ret) + ' since ' + ut(p.t0) + '. Chasing or fading?', '⚡ $BTC is on the move: up ' + ab(p.ret, 2) + ' in an hour. Start of a trend?'] : ['🔻 $BTC just dumped ' + ab(p.ret) + ' in about an hour. Panic or opportunity?', '🔻 $BTC ' + n0(p.from) + ' → ' + n0(p.to) + ' in 60 minutes. Capitulation or just the first leg down?', '⚡ Flash drop: $BTC ' + sg(p.ret) + ' since ' + ut(p.t0) + '. Buying the dip or waiting?', '🔻 $BTC is bleeding: down ' + ab(p.ret, 2) + ' in an hour. Where does it stop?']),
+      pre: [], lv: up ? ['🟢 Holds above ' + n0(mid) + ' (half the move) → trend intact', '🔴 Back below ' + n0(p.from) + ' → the whole move is erased'] : ['🔴 Stays below ' + n0(mid) + ' (half the move) → sellers still in charge', '🟢 Back above ' + n0(p.from) + ' → the dump is erased'], after: [],
+      bot: pick(p, 'bot', ['Not a bot signal. My bot only trades a 15m close outside the US-session range (entries 14:45–18:45 UTC), so I am watching this one from the sidelines.', 'My bot ignores spikes like this and waits for a clean range break in the US session. Patience beats FOMO. Follow for the next setup.']),
+      xs: [ratio ? 'Volume in that hour was about ' + r1(ratio) + 'x the usual hourly average, so ' + (ratio >= 1.5 ? 'real participation is behind the move.' : 'it is not a high-volume move.') : null, 'The move ran from ' + ut(p.t0) + ' to ' + ut(p.t) + '.'] }; }
+  else if (k === 'ev_cross') { const up = p.dir === 1;
+    r = { hook: H(up ? ['🚨 $BTC just broke yesterday\'s high. Real breakout or bull trap?', '🚀 $BTC is above yesterday\'s high (' + n0(p.lvl) + ') for the first time today. Strength, or a trap for late buyers?', '👀 Yesterday\'s high is gone. Is $BTC heading for new highs or a fake-out?', '⚡ $BTC just reclaimed yesterday\'s high. Do buyers defend it?'] : ['🚨 $BTC just lost yesterday\'s low. Real breakdown or bear trap?', '🔻 $BTC slipped under yesterday\'s low (' + n0(p.lvl) + '). Do sellers take over or is this a shakeout?', '👀 Yesterday\'s low is gone. Is $BTC heading lower or about to snap back?', '⚡ $BTC just fell through yesterday\'s low. Do bears keep control?']),
+      pre: [], lv: up ? ['🟢 Holds above ' + n0(p.lvl) + ' → ' + pick(p, 'bull', BULL_HOLD), '🔴 Back below ' + n0(p.lvl) + ' → likely a fake-out'] : ['🔴 Stays below ' + n0(p.lvl) + ' → ' + pick(p, 'bear', BEAR_STAY), '🟢 Back above ' + n0(p.lvl) + ' → likely a bear trap'], after: [],
+      bot: pick(p, 'bot', ['Not a bot signal. My bot trades only range breaks in the US session (entries 14:45–18:45 UTC). Follow so you do not miss the next one.', 'My bot is watching, but it only acts on a 15m close outside the US-session range (13:30 UTC onward). Follow for the setup.']),
+      xs: ['"Yesterday" means the previous UTC day (00:00–24:00 UTC).', s.chg != null ? '24h change: ' + sg(s.chg) + '.' : null] }; }
+  else if (k === 'ev_fund') { const toNeg = p.to < 0, l = nearLv(s);
+    r = { hook: H(toNeg ? ['💸 $BTC funding just flipped negative. Are shorts getting too crowded?', '💸 Shorts now pay longs to hold $BTC. Fuel for a squeeze or a warning sign?', '🔄 Sentiment flip: $BTC funding turned negative. Are traders finally bearish?', '💸 $BTC funding just went negative. Smart money or a crowded short?'] : ['💸 $BTC funding just turned positive. Are the bulls back in charge?', '🔄 Longs are paying again on $BTC. Healthy trend or the start of overcrowding?', '💸 $BTC funding flipped positive. Do buyers have the upper hand now?', '🔄 Sentiment flip: $BTC funding is positive again. Is the dip over?']),
+      pre: [], lv: defLv(p, s), after: [], bot: pick(p, 'bot', ['Not a bot signal: funding is only a sentiment hint. My bot waits for a 15m close outside the US-session range. Follow for the real setup.', 'My bot does not trade funding. It trades range breaks in the US session (14:45–18:45 UTC). Follow so you do not miss the next one.']),
+      xs: ['Funding is the small fee longs and shorts pay each other every 8 hours, and its sign shows which side is paying to hold.'] }; }
+  else if (k === 'ev_oi') { const up = p.chg >= 0;
+    r = { hook: H(up ? ['📊 Traders are piling into $BTC: open bets up ' + ab(p.chg) + ' in 4 hours. Fuel for a breakout or a trap?', '📊 Money is moving: open positions on $BTC jumped ' + ab(p.chg) + ' in 4 hours. What do they know?', '📊 Big positioning shift on $BTC: open interest ' + sg(p.chg) + ' in 4h. Conviction or a crowd about to get squeezed?', '📊 $BTC is getting crowded: open interest ' + sg(p.chg) + ' since ' + ut(p.t - 4 * 3600) + '. Where does it go?'] : ['📊 Traders are heading for the exit: open interest on $BTC fell ' + ab(p.chg) + ' in 4 hours. Is the move running out of steam?', '📊 Positions are being closed: $BTC open interest ' + sg(p.chg) + ' in 4h. Are the big players stepping aside?', '📊 Big unwind on $BTC: open bets ' + sg(p.chg) + ' in 4 hours. Reset before the next move?', '📊 $BTC open interest ' + sg(p.chg) + ' since ' + ut(p.t - 4 * 3600) + '. Calm after the storm?']),
+      pre: p.pchg != null ? ['🕓 Price over the same 4h: ' + sg(p.pchg)] : [], lv: defLv(p, s), after: [], bot: pick(p, 'bot', ['Not a bot signal. My bot only acts on a 15m close outside the US-session range. Follow for the next setup.', 'My bot watches price, not open interest. It waits for a range break in the US session (14:45–18:45 UTC). Follow so you do not miss it.']),
+      xs: ['Open interest is the total value of open futures bets: it rises when new money enters and falls when traders close out.'] }; }
+  return r; }
+function emaLineEN(s) { if (!(s.e20 > 0)) return null; const ab_ = s.px > s.e20 && s.px > s.e50, be = s.px < s.e20 && s.px < s.e50; return 'Short-term (15m) momentum: price is ' + (ab_ ? 'above both its 20 and 50 averages, leaning up.' : be ? 'below both its 20 and 50 averages, leaning down.' : 'caught between its 20 and 50 averages, so momentum is mixed.'); }
+
+/* ---- assemble Short / Long text ---- */
+const HASHES = k => '#BTC #Bitcoin #CryptoTrading ' + KIND_TAG[k];
+function assemble(c) { const r = build(c); if (!r) return null; const p = c.p, s = c.s, k = p.type, ins = insightFor(c), long = LEN === 'long', rec = (k === 'recap08' || k === 'close0145' || k === 'plan20') ? recordLine(p.t) : null;
+  const L = [r.hook, '', '📍 Price: ' + n0(s.px), ...r.pre, ...r.lv, ...r.after, ''];
+  if (ins.main) L.push(ins.main[0] + ' ' + ins.main[1], '');
+  if (long) { const xs = [...r.xs.filter(Boolean)]; for (const m of ins.more) xs.push(m[0] + ' ' + m[1]); const tr = (k === 'plan20' || k === 'trend16' || k === 'range2130' || k === 'mid23') ? null : (s.b1 || s.b4 ? 'Bigger picture: ' + biasPlain(s) + '.' : null); if (tr) xs.push(tr);
+    if (s.chg != null && !['snap12', 'ev_cross'].includes(k)) xs.push('24h: ' + sg(s.chg) + (s.qv ? ' on ' + volTxt(s.qv) + ' of volume.' : '.'));
+    if (xs.length) { L.push('📚 More context'); for (const x of xs) L.push('• ' + x); L.push(''); } }
+  L.push('🤖 ' + r.bot); if (rec) L.push(rec); L.push('', pick(p, 'q', Qs[k]), '', HASHES(k), 'Not financial advice.');
+  const seen = new Set(), out = []; for (const l of L) { if (l && seen.has(l)) continue; if (l) seen.add(l); out.push(l); } return out.join('\n').replace(/\n{3,}/g, '\n\n'); }
+
+/* ---- cashtags: Square allows 3 per post (the chart widget counts as one), so posts carry 1 ($BTC) and never more than 2 ---- */
+const CASH_RE = /\$([A-Z]{2,})/g;
+const countCash = t => (t.match(CASH_RE) || []).length;
+const guardCash = t => { let n = 0; return t.replace(CASH_RE, (m, c) => (++n > 2 ? c : m)); };
+function capTags(txt) { if (!/\$BTC\b/.test(txt)) txt = txt.replace(/\bBTC\b/, '$BTC'); return guardCash(txt); }
+
+function genAll(posts, now) { const out = new Map();
+  for (const p of posts) { let t = null; try { const c = ctxOf(p); const x = c && assemble(c); if (x) t = capTags(x); } catch (e) { console.error('post gen failed', p.id, e); } if (t) out.set(p.id, t); }
+  return out; }
+function ctxOf(p) { const s = snapAt(p.t); if (!s) return null; const tonight = Math.floor(p.t / DAY) * DAY;
   const day = (p.type === 'plan20' || p.type === 'snap12' || p.type === 'trend16') ? tonight : p.type === 'ev_break' ? p.day : sessionDayOf(p.t);
   const a = analyzeAt(day, p.t), mv = sessMove(day, p.t), S = sessInfo(day); return { p, s, a, mv, day, S, inSess: p.t >= S.o0 && p.t <= S.wEnd + 60 }; }
 
-function compose(c) { const p = c.p, s = c.s, a = c.a, mv = c.mv, k = p.type, H = (arr) => V(k + ':hook', arr), px = fP(s.px); let r = null;
-  if (k === 'recap08') { const bs = a.sig && a.trade ? T('took the signal', 'đã vào lệnh') : T('stayed out', 'đứng ngoài'), hy = hypoOf(c.day, a, p.t);
-    r = { hook: mv ? H([['☀️ Morning recap: BTC went from ' + fP(mv.open) + ' at the US open to ' + px + ' (' + pctL(mv.toNow) + ') by 08:00 VN.', '☀️ Tổng kết sáng: BTC từ ' + fP(mv.open) + ' lúc mở phiên Mỹ lên ' + px + ' (' + pctL(mv.toNow) + ') tính đến 08:00 VN.'],
-        ['☀️ How did last night\'s US session treat BTC? ' + fP(mv.open) + ' → ' + px + ' (' + pctL(mv.toNow) + ').', '☀️ Phiên Mỹ tối qua đối xử với BTC ra sao? ' + fP(mv.open) + ' → ' + px + ' (' + pctL(mv.toNow) + ').'],
-        ['☀️ Overnight scorecard for BTC: ' + pctL(mv.toNow) + ' since the 20:30 VN open, and the bot ' + bs + '.', '☀️ Bảng điểm qua đêm của BTC: ' + pctL(mv.toNow) + ' từ lúc mở phiên 20:30 VN, và bot ' + bs + '.']]) : H([['☀️ Morning recap for BTC: price ' + px + ' at 08:00 VN.', '☀️ Tổng kết sáng cho BTC: giá ' + px + ' lúc 08:00 VN.']]),
-      sCore: [mv ? T('Overnight: open ' + fP(mv.open) + ' → 01:45 ' + fP(mv.atEnd) + ' (' + pctL(mv.toEnd) + ') → now ' + fP(mv.cur) + ' (' + pctL(mv.toNow) + ').', 'Qua đêm: mở ' + fP(mv.open) + ' → 01:45 ' + fP(mv.atEnd) + ' (' + pctL(mv.toEnd) + ') → hiện tại ' + fP(mv.cur) + ' (' + pctL(mv.toNow) + ').') : null, botLine(a, p.t), hypoLine(hy)].filter(Boolean),
-      sec: [secSnap, secLv, secPos], ext: [levelsLine(s), posShort(s), snapLine(s)] }; r.lCore = r.sCore; }
-  else if (k === 'snap12') { r = { hook: H([['🕛 Midday check: BTC ' + px + ', ' + pctL(s.chg, 1) + ' in 24h on ' + volTxt(s.qv) + ' volume.', '🕛 Giữa ngày: BTC ' + px + ', ' + pctL(s.chg, 1) + ' trong 24h với khối lượng ' + volTxt(s.qv) + '.'],
-        ['🕛 BTC at ' + px + ' at noon VN, ' + pctL(s.today, 1) + ' since midnight. The lay of the land:', '🕛 BTC ' + px + ' lúc 12:00 VN, ' + pctL(s.today, 1) + ' từ đầu ngày. Bức tranh hiện tại:'],
-        ['🕛 Halfway through the day: BTC ' + pctL(s.chg, 1) + ' over 24h. What the derivatives say:', '🕛 Qua nửa ngày: BTC ' + pctL(s.chg, 1) + ' trong 24h. Thị trường phái sinh nói gì:']]),
-      sCore: [snapLine(s), levelsLine(s), posShort(s)].filter(Boolean), lCore: [], sec: [secSnap, secLv, secPos, secTr], ext: [emaLine(s), trendTxt(s)] }; }
-  else if (k === 'trend16') { r = { hook: H([['📈 4 PM trend check: BTC H1 ' + dW(s.b1) + ', H4 ' + dW(s.b4) + '. ' + (s.bias ? 'The two agree.' : 'No agreement between them.'), '📈 Kiểm tra xu hướng 16:00: BTC H1 ' + dW(s.b1) + ', H4 ' + dW(s.b4) + '. ' + (s.bias ? 'Hai khung cùng chiều.' : 'Hai khung chưa đồng thuận.')],
-        ['📈 Under five hours until the US-session range starts. BTC trend: ' + trendTxt(s) + '.', '📈 Còn chưa đầy 5 giờ nữa là tới vùng giá phiên Mỹ. Xu hướng BTC: ' + trendTxt(s) + '.'],
-        ['📈 Afternoon read on BTC: CHOP ' + fL(s.chop, 1) + ', ADX ' + fL(s.adx, 0) + '. Setting up for tonight.', '📈 Nhận định buổi chiều về BTC: CHOP ' + fL(s.chop, 1) + ', ADX ' + fL(s.adx, 0) + '. Chuẩn bị cho tối nay.']]),
-      sCore: [trendTxt(s), chopTxt(s) + '. ' + chopMeaning(s), emaLine(s), s.yH != null ? T('Lines in the sand tonight: yesterday\'s high ' + fP(s.yH) + ', low ' + fP(s.yL) + '.', 'Các mốc cần để ý tối nay: đỉnh hôm qua ' + fP(s.yH) + ', đáy ' + fP(s.yL) + '.') : null].filter(Boolean),
-      lCore: [trendTxt(s), chopTxt(s) + '. ' + chopMeaning(s)], sec: [secLv, secPos, secSnap], ext: [snapLine(s), posShort(s)] }; }
-  else if (k === 'plan20') { r = { hook: H([['🌙 The US session opens at 20:30 VN. My BTC plan: ' + planShort(s) + '.', '🌙 Phiên Mỹ mở lúc 20:30 VN. Kế hoạch BTC của mình: ' + planShort(s) + '.'],
-        ['🌙 Pre-session plan for BTC (' + px + '): ' + planShort(s) + '.', '🌙 Kế hoạch trước phiên cho BTC (' + px + '): ' + planShort(s) + '.'],
-        ['🌙 30 minutes to the US-session range. BTC ' + pctL(s.chg, 1) + ' in 24h, CHOP ' + fL(s.chop, 1) + '. Plan below.', '🌙 Còn 30 phút nữa là vùng giá phiên Mỹ. BTC ' + pctL(s.chg, 1) + ' trong 24h, CHOP ' + fL(s.chop, 1) + '. Kế hoạch bên dưới.']]),
-      sCore: [T('Plan: ', 'Kế hoạch: ') + planTxt(s, a), T('The range is measured 20:30–21:30 VN; entries only 21:45–01:45 on an M15 close outside it.', 'Vùng giá đo 20:30–21:30 VN; chỉ vào lệnh 21:45–01:45 khi nến M15 đóng ngoài vùng.'), snapLine(s)],
-      lCore: [T('Plan: ', 'Kế hoạch: ') + planTxt(s, a), T('The range is measured 20:30–21:30 VN; entries only 21:45–01:45 on an M15 close outside it.', 'Vùng giá đo 20:30–21:30 VN; chỉ vào lệnh 21:45–01:45 khi nến M15 đóng ngoài vùng.')], sec: [secTr, secLv, secPos, secSnap], ext: [levelsLine(s), trendTxt(s), posShort(s)] }; }
-  else if (k === 'range2130') { const ok = a.rangeDone, w = ok ? (a.H - a.L) / a.L * 100 : null, vw = ok ? vwapOf(a) : null;
-    r = { hook: ok ? H([['🎯 BTC opening range is set: ' + fP(a.L) + '–' + fP(a.H) + ' (' + fL(w, 2) + '% wide).', '🎯 Vùng giá mở phiên của BTC đã chốt: ' + fP(a.L) + '–' + fP(a.H) + ' (rộng ' + fL(w, 2) + '%).'],
-        ['🎯 20:30–21:30 done. BTC range high ' + fP(a.H) + ', low ' + fP(a.L) + '. Now we wait for an M15 close outside it.', '🎯 Xong 20:30–21:30. BTC có đỉnh vùng ' + fP(a.H) + ', đáy vùng ' + fP(a.L) + '. Giờ chờ nến M15 đóng ngoài vùng.'],
-        ['🎯 Range locked for BTC: ' + fP(a.H) + ' above, ' + fP(a.L) + ' below. Price now ' + px + '.', '🎯 Vùng BTC đã khoá: ' + fP(a.H) + ' phía trên, ' + fP(a.L) + ' phía dưới. Giá hiện tại ' + px + '.']]) : H([['🎯 BTC range check at 21:30 VN: price ' + px + '.', '🎯 Kiểm tra vùng BTC lúc 21:30 VN: giá ' + px + '.']]),
-      sCore: ok ? [T('Range: high ' + fP(a.H) + ' / low ' + fP(a.L) + ' · width ' + fL(w, 2) + '% (' + fP0(a.H - a.L) + ' pts)', 'Vùng: đỉnh ' + fP(a.H) + ' / đáy ' + fP(a.L) + ' · rộng ' + fL(w, 2) + '% (' + fP0(a.H - a.L) + ' điểm)'),
-        T('Long trigger: M15 close above ' + fP(a.H) + '. Short trigger: M15 close below ' + fP(a.L) + '. Window 21:45–01:45 VN.', 'Điều kiện Long: nến M15 đóng trên ' + fP(a.H) + '. Điều kiện Short: nến M15 đóng dưới ' + fP(a.L) + '. Khung 21:45–01:45 VN.'),
-        T('Bot: ', 'Bot: ') + planTxt(s, a), vw ? T('Session VWAP ' + fP(vw) + ' (price ' + (s.px >= vw ? 'above' : 'below') + '); a break needs VWAP on its side.', 'VWAP phiên ' + fP(vw) + ' (giá ' + (s.px >= vw ? 'trên' : 'dưới') + '); cú phá cần VWAP đồng thuận.') : null].filter(Boolean) : [snapLine(s)], sec: [secTr, secLv, secPos, secSnap], ext: [trendTxt(s), levelsLine(s), posShort(s)] }; r.lCore = r.sCore; }
-  else if (k === 'mid23') { const ok = a.rangeDone, st = !ok ? '' : s.px > a.H ? T('above the range high', 'trên đỉnh vùng') : s.px < a.L ? T('below the range low', 'dưới đáy vùng') : T('still inside the range', 'vẫn trong vùng'), hy = hypoOf(c.day, a, p.t);
-    r = { hook: H([['🕚 Session update: BTC ' + px + ', ' + (mv ? pctL(mv.toNow) + ' since the 20:30 open. ' : '') + (st ? st.charAt(0).toUpperCase() + st.slice(1) + '.' : ''), '🕚 Cập nhật phiên: BTC ' + px + ', ' + (mv ? pctL(mv.toNow) + ' từ lúc mở 20:30. ' : '') + (st ? st.charAt(0).toUpperCase() + st.slice(1) + '.' : '')],
-        ['🕚 Mid-session check on BTC: ' + (st || 'range data missing') + (mv ? ', ' + pctL(mv.toNow) + ' since the open.' : '.'), '🕚 Kiểm tra giữa phiên với BTC: ' + (st || 'thiếu dữ liệu vùng') + (mv ? ', ' + pctL(mv.toNow) + ' từ lúc mở phiên.' : '.')],
-        ['🕚 11 PM VN. BTC is ' + (st || 'at ' + px) + (mv ? ', ' + pctL(mv.toNow) + ' vs the open.' : '.'), '🕚 23:00 VN. BTC ' + (st || 'ở ' + px) + (mv ? ', ' + pctL(mv.toNow) + ' so với lúc mở.' : '.')]]),
-      sCore: [ok ? T('Price ' + px + ' vs range ' + fP(a.L) + '–' + fP(a.H) + ': ' + st + '.', 'Giá ' + px + ' so với vùng ' + fP(a.L) + '–' + fP(a.H) + ': ' + st + '.') : null, a.brk || a.sig ? botLine(a, p.t) : T('No M15 close outside the range yet; the bot keeps waiting (window runs to 01:45).', 'Chưa có nến M15 nào đóng ngoài vùng; bot tiếp tục chờ (khung đến 01:45).'), hypoLine(hy), posShort(s)].filter(Boolean),
-      sec: [secSnap, secLv, secPos, secTr], ext: [levelsLine(s), trendTxt(s)] }; r.lCore = r.sCore.slice(0, 3); }
-  else if (k === 'close0145') { const hy = hypoOf(c.day, a, p.t), bs = a.sig && a.trade ? T('traded it', 'đã vào lệnh') : T('stayed out', 'đứng ngoài');
-    r = { hook: mv ? H([['🌃 US session closed for BTC: ' + fP(mv.open) + ' → ' + fP(mv.atEnd != null ? mv.atEnd : mv.cur) + ' (' + pctL(mv.toEnd != null ? mv.toEnd : mv.toNow) + '). The bot ' + bs + '.', '🌃 Phiên Mỹ của BTC đã đóng: ' + fP(mv.open) + ' → ' + fP(mv.atEnd != null ? mv.atEnd : mv.cur) + ' (' + pctL(mv.toEnd != null ? mv.toEnd : mv.toNow) + '). Bot ' + bs + '.'],
-        ['🌃 01:45 VN, session over. BTC ' + pctL(mv.toEnd != null ? mv.toEnd : mv.toNow) + ' from the open; the bot ' + bs + '.', '🌃 01:45 VN, hết phiên. BTC ' + pctL(mv.toEnd != null ? mv.toEnd : mv.toNow) + ' so với lúc mở; bot ' + bs + '.'],
-        ['🌃 Session wrap on BTC: high ' + fP(mv.hi) + ', low ' + fP(mv.lo) + ', and the bot ' + bs + '.', '🌃 Tổng kết phiên BTC: đỉnh ' + fP(mv.hi) + ', đáy ' + fP(mv.lo) + ', và bot ' + bs + '.']]) : H([['🌃 US session wrap for BTC at ' + px + '.', '🌃 Tổng kết phiên Mỹ của BTC tại ' + px + '.']]),
-      sCore: [mv ? T('Session: open ' + fP(mv.open) + ' → close ' + fP(mv.atEnd != null ? mv.atEnd : mv.cur) + ' · high ' + fP(mv.hi) + ' / low ' + fP(mv.lo) + '.', 'Phiên: mở ' + fP(mv.open) + ' → đóng ' + fP(mv.atEnd != null ? mv.atEnd : mv.cur) + ' · đỉnh ' + fP(mv.hi) + ' / đáy ' + fP(mv.lo) + '.') : null, botLine(a, p.t), hypoLine(hy)].filter(Boolean), sec: [secSnap, secLv, secPos], ext: [posShort(s), levelsLine(s), snapLine(s)] }; r.lCore = r.sCore; }
-  else if (k === 'ev_break') { const b = a.brk; if (!b) return null; const side = b.d === 1 ? 'LONG' : 'SHORT', lvl = b.d === 1 ? a.H : a.L, up = b.d === 1;
-    const chopBad = a.chop != null && !a.chopOk, enter = !!b.sig && !chopBad; let dec, tr = null;
-    if (enter) { tr = orbTrade({ d: b.d, sl: b.sig.sl }, { o: b.c, t: b.te }, P); dec = tr ? T('Bot decision: ENTER ' + side + ' near ' + fP(b.c) + ' (SL ' + fP(tr.sl0) + ', TP1 ' + fP(tr.t1) + ', approx.).', 'Quyết định của bot: VÀO ' + side + ' quanh ' + fP(b.c) + ' (SL ' + fP(tr.sl0) + ', TP1 ' + fP(tr.t1) + ', ước tính).') : T('Bot decision: signal is valid but the stop would be too wide (>6%), so it is skipped.', 'Quyết định của bot: tín hiệu hợp lệ nhưng SL quá xa (>6%) nên bỏ qua.'); }
-    else { const why = []; if (chopBad) why.push(T('CHOP ' + fL(a.chop, 1) + ' > ' + fL(CHOP_MAX, 1) + ' (ranging)', 'CHOP ' + fL(a.chop, 1) + ' > ' + fL(CHOP_MAX, 1) + ' (đi ngang)')); if (!b.sig) why.push(...brkWhy(b)); dec = T('Bot decision: BLOCKED, ' + why.join('; ') + '.', 'Quyết định của bot: BỊ CHẶN, ' + why.join('; ') + '.'); }
-    const ds = enter ? T('the bot would enter', 'bot sẽ vào lệnh') : T('the bot is blocked', 'bot bị chặn');
-    r = { hook: H([['⚡ BTC just closed an M15 candle ' + (up ? 'above' : 'below') + ' the range (' + fP(lvl) + ') at ' + vnHM(b.te) + '.', '⚡ BTC vừa có nến M15 đóng ' + (up ? 'trên' : 'dưới') + ' vùng (' + fP(lvl) + ') lúc ' + vnHM(b.te) + '.'],
-        ['⚡ Breakout alert: BTC ' + (up ? 'pushes above the range high ' : 'drops below the range low ') + fP(lvl) + ' on the 15m close (' + fP(b.c) + ').', '⚡ Cảnh báo phá vùng: BTC ' + (up ? 'vượt đỉnh vùng ' : 'thủng đáy vùng ') + fP(lvl) + ' ở nến 15m đóng cửa (' + fP(b.c) + ').'],
-        ['⚡ ' + vnHM(b.te) + ' VN: BTC breaks the opening range to the ' + (up ? 'upside' : 'downside') + '. Does the bot act? ' + ds.charAt(0).toUpperCase() + ds.slice(1) + '.', '⚡ ' + vnHM(b.te) + ' VN: BTC phá vùng mở phiên về phía ' + (up ? 'trên' : 'dưới') + '. Bot có hành động không? ' + ds.charAt(0).toUpperCase() + ds.slice(1) + '.']]),
-      sCore: [T('Break: M15 close ' + fP(b.c) + ' ' + (up ? 'above range high ' : 'below range low ') + fP(lvl) + ' (range ' + fP(a.L) + '–' + fP(a.H) + ').', 'Cú phá: nến M15 đóng ' + fP(b.c) + (up ? ' trên đỉnh vùng ' : ' dưới đáy vùng ') + fP(lvl) + ' (vùng ' + fP(a.L) + '–' + fP(a.H) + ').'), dec, trendTxt(s) + ' · ' + chopTxt(s)], sec: [secSnap, secLv, secPos], ext: [posShort(s), levelsLine(s)] }; r.lCore = r.sCore; }
-  else if (k === 'ev_move') { const up = p.ret >= 0, B = D.m, i1 = p.i; let q4 = 0; for (let j = i1 - 3; j <= i1; j++) q4 += B[j].q; const avgH = s.qv ? s.qv / 24 : null, ratio = avgH ? q4 / avgH : null;
-    r = { hook: H([[(up ? '🚀' : '🔻') + ' BTC ' + pctL(p.ret) + ' in about an hour (' + fP(p.from) + ' → ' + fP(p.to) + ').', (up ? '🚀' : '🔻') + ' BTC ' + pctL(p.ret) + ' trong khoảng một giờ (' + fP(p.from) + ' → ' + fP(p.to) + ').'],
-        ['⚡ Sharp move: BTC ' + (up ? 'up ' : 'down ') + fL(Math.abs(p.ret), 2) + '% between ' + vnHM(p.t0) + ' and ' + vnHM(p.t) + ' VN.', '⚡ Biến động mạnh: BTC ' + (up ? 'tăng ' : 'giảm ') + fL(Math.abs(p.ret), 2) + '% từ ' + vnHM(p.t0) + ' đến ' + vnHM(p.t) + ' VN.'],
-        ['⚡ ' + fL(Math.abs(p.ret), 2) + '% in 60 minutes on BTC. Price now ' + px + '.', '⚡ ' + fL(Math.abs(p.ret), 2) + '% trong 60 phút trên BTC. Giá hiện tại ' + px + '.']]),
-      sCore: [T('Move: ' + fP(p.from) + ' → ' + fP(p.to) + ' (' + pctL(p.ret) + ') from ' + vnHM(p.t0) + ' to ' + vnHM(p.t) + ' VN.', 'Nhịp giá: ' + fP(p.from) + ' → ' + fP(p.to) + ' (' + pctL(p.ret) + ') từ ' + vnHM(p.t0) + ' đến ' + vnHM(p.t) + ' VN.'),
-        ratio ? volLine(q4, ratio) : null,
-        notSig(), posShort(s)].filter(Boolean), sec: [secSnap, secLv, secPos, secTr], ext: [levelsLine(s), snapLine(s)] }; r.lCore = r.sCore.slice(0, 3); }
-  else if (k === 'ev_cross') { const up = p.dir === 1, w = up ? T('high', 'đỉnh') : T('low', 'đáy');
-    r = { hook: H([['📍 BTC just crossed yesterday\'s ' + (up ? 'high' : 'low') + ' at ' + fP(p.lvl) + ' (close ' + fP(p.close) + ').', '📍 BTC vừa vượt qua ' + w + ' hôm qua tại ' + fP(p.lvl) + ' (đóng cửa ' + fP(p.close) + ').'],
-        ['📍 Level alert: BTC ' + (up ? 'breaks above' : 'slips below') + ' yesterday\'s ' + (up ? 'high' : 'low') + ' (' + fP(p.lvl) + ') at ' + vnHM(p.t) + '.', '📍 Cảnh báo mốc giá: BTC ' + (up ? 'vượt lên trên' : 'rơi xuống dưới') + ' ' + w + ' hôm qua (' + fP(p.lvl) + ') lúc ' + vnHM(p.t) + '.'],
-        ['📍 ' + vnHM(p.t) + ' VN: yesterday\'s ' + (up ? 'high' : 'low') + ' (' + fP(p.lvl) + ') is ' + (up ? 'reclaimed' : 'lost') + '. BTC at ' + fP(p.close) + '.', '📍 ' + vnHM(p.t) + ' VN: ' + w + ' hôm qua (' + fP(p.lvl) + ') đã ' + (up ? 'được lấy lại' : 'bị mất') + '. BTC ở ' + fP(p.close) + '.']]),
-      sCore: [T('Close ' + fP(p.close) + ' ' + (up ? 'above' : 'below') + ' yesterday\'s ' + (up ? 'high ' : 'low ') + fP(p.lvl) + '; 24h ' + pctL(s.chg, 1) + '.', 'Đóng cửa ' + fP(p.close) + (up ? ' trên đỉnh' : ' dưới đáy') + ' hôm qua ' + fP(p.lvl) + '; 24h ' + pctL(s.chg, 1) + '.'), T('Context: ', 'Bối cảnh: ') + (posShort(s) || '—'), levelsLine(s),
-        notSig()].filter(Boolean), sec: [secSnap, secLv, secPos, secTr], ext: [emaLine(s), snapLine(s)] }; r.lCore = r.sCore.slice(0, 2); }
-  else if (k === 'ev_fund') { const toNeg = p.to < 0, a1 = fundTxt(p.from), b1 = fundTxt(p.to);
-    r = { hook: H([['💸 BTC funding flipped ' + (toNeg ? 'negative' : 'positive') + ': ' + a1 + ' → ' + b1 + ' at ' + vnHM(p.t) + ' VN.', '💸 Funding BTC đổi sang ' + (toNeg ? 'âm' : 'dương') + ': ' + a1 + ' → ' + b1 + ' lúc ' + vnHM(p.t) + ' VN.'],
-        ['💸 Funding sign change on BTC: now ' + b1 + ' (was ' + a1 + ').', '💸 Funding BTC đổi dấu: hiện ' + b1 + ' (trước đó ' + a1 + ').'],
-        ['💸 ' + vnHM(p.t) + ' VN settlement: BTC funding went ' + (toNeg ? 'negative' : 'positive') + ', ' + b1 + '.', '💸 Kỳ funding ' + vnHM(p.t) + ' VN: funding BTC chuyển ' + (toNeg ? 'âm' : 'dương') + ', ' + b1 + '.']]),
-      sCore: [T('Funding ' + a1 + ' → ' + b1 + ': ' + (toNeg ? 'shorts now pay longs, which can hint at a short-leaning crowd' : 'longs now pay shorts, which can hint at a long-leaning crowd') + '. It is a sentiment hint, not a signal.', 'Funding ' + a1 + ' → ' + b1 + ': ' + (toNeg ? 'bên Short giờ trả phí cho Long, có thể gợi ý đám đông nghiêng về Short' : 'bên Long giờ trả phí cho Short, có thể gợi ý đám đông nghiêng về Long') + '. Đây chỉ là gợi ý tâm lý, không phải tín hiệu.'), snapLine(s), posShort(s)].filter(Boolean), sec: [secSnap, secLv, secPos, secTr], ext: [levelsLine(s), emaLine(s)] }; r.lCore = r.sCore.slice(0, 1); }
-  else if (k === 'ev_oi') { const up = p.chg >= 0, pu = p.pchg != null ? p.pchg >= 0 : null, flat = p.pchg != null && Math.abs(p.pchg) < 0.3;
-    const rd = up ? (flat ? T('OI is building while price barely moves; a bigger move may be loading in either direction.', 'OI đang tăng trong khi giá gần như đứng yên; một nhịp lớn hơn có thể đang được chuẩn bị theo cả hai hướng.') : pu ? T('Rising price with rising OI usually means new longs are entering.', 'Giá tăng cùng OI tăng thường nghĩa là Long mới đang vào.') : T('Rising OI with falling price often means new shorts are being opened.', 'OI tăng khi giá giảm thường nghĩa là Short mới đang được mở.'))
-      : (flat ? T('OI is shrinking while price is flat: positions are being closed quietly.', 'OI giảm khi giá đi ngang: vị thế đang được đóng lặng lẽ.') : pu ? T('Falling OI with rising price suggests shorts are covering rather than new buyers arriving.', 'OI giảm khi giá tăng gợi ý Short đang đóng lệnh chứ không phải người mua mới.') : T('Falling OI with falling price suggests longs are closing or being liquidated.', 'OI giảm khi giá giảm gợi ý Long đang đóng lệnh hoặc bị thanh lý.'));
-    r = { hook: H([['📊 BTC open interest ' + pctL(p.chg, 1) + ' in 4 hours, now ' + volTxt(p.usd) + '.', '📊 OI của BTC ' + pctL(p.chg, 1) + ' trong 4 giờ, hiện ' + volTxt(p.usd) + '.'],
-        ['📊 OI alert: ' + pctL(p.chg, 1) + ' on BTC futures since ' + vnHM(p.t - 4 * 3600) + ', price ' + (p.pchg != null ? pctL(p.pchg, 1) : 'n/a') + '.', '📊 Cảnh báo OI: ' + pctL(p.chg, 1) + ' trên futures BTC từ ' + vnHM(p.t - 4 * 3600) + ', giá ' + (p.pchg != null ? pctL(p.pchg, 1) : 'n/a') + '.'],
-        ['📊 Positioning shift: BTC OI ' + (up ? 'up ' : 'down ') + fL(Math.abs(p.chg), 1) + '% in 4h (' + volTxt(p.usd) + ').', '📊 Vị thế dịch chuyển: OI BTC ' + (up ? 'tăng ' : 'giảm ') + fL(Math.abs(p.chg), 1) + '% trong 4h (' + volTxt(p.usd) + ').']]),
-      sCore: [T('OI ' + volTxt(p.v0 * s.px) + ' → ' + volTxt(p.usd) + ' (' + pctL(p.chg, 1) + ') in 4h; BTC price ' + (p.pchg != null ? pctL(p.pchg, 1) : 'n/a') + ' over the same window.', 'OI ' + volTxt(p.v0 * s.px) + ' → ' + volTxt(p.usd) + ' (' + pctL(p.chg, 1) + ') trong 4h; giá BTC ' + (p.pchg != null ? pctL(p.pchg, 1) : 'n/a') + ' cùng khoảng thời gian.'), rd, snapLine(s)], sec: [secSnap, secLv, secPos, secTr], ext: [posShort(s), levelsLine(s)] }; r.lCore = r.sCore.slice(0, 2); }
-  return r; }
 
-const NFA = () => T('Not financial advice.', '(Không phải lời khuyên đầu tư)');
-const OVH = 48;   // dòng hashtag thêm sau cùng
-function assemble(c) { const r = compose(c); if (!r) return null; const k = c.p.type, w = watchSents(c.s, k, ['recap08', 'trend16', 'plan20', 'range2130', 'mid23', 'close0145', 'ev_break'].includes(k)), q = '❓ ' + V(k + ':q', Q[k]);
-  if (LEN === 'long') { const L = [r.hook, '']; if (r.lCore.length) L.push(...r.lCore, ''); for (const f of r.sec) { const [title, lines] = f(c); if (lines && lines.length) L.push(title, ...lines, ''); }
-    L.push(T('👀 What I\'m watching:', '👀 Điều mình đang theo dõi:'), ...w.map(x => '• ' + x), '', q, '', NFA()); return L.join('\n'); }
-  const mk = (core, wn) => [r.hook, '', ...core, '', '👀 ' + w.slice(0, wn).join(' '), '', q, '', NFA()].join('\n');
-  const core = r.sCore.slice(); let wn = Math.min(2, w.length), txt = mk(core, wn);
-  for (const x of r.ext || []) { if (!x) continue; if (txt.length + OVH >= 540) break; const t2 = mk(core.concat(x), wn); if (t2.length + OVH <= 880) { core.push(x); txt = t2; } }
-  while (txt.length + OVH > 900 && (wn > 1 || core.length > 2)) { if (wn > 1) wn--; else core.pop(); txt = mk(core, wn); }
-  return txt; }
-
-/* ---- Giới hạn $coin: tối đa 2 (1 ở câu mở đầu, 1 ở câu hỏi) – Square cho 3, chừa 1 cho biểu đồ ---- */
-const CASH_RE = /\$([A-Z]{2,})/g, HASH = '#BTC #Bitcoin #CryptoTrading #BinanceSquare';
-const countCash = t => (t.match(CASH_RE) || []).length;
-const guardCash = t => { let n = 0; return t.replace(CASH_RE, (m, c) => (++n > 2 ? c : m)); };
-const plainCash = t => t.replace(CASH_RE, '$1');
-function ensureCash(line) { if (/\$BTC\b/.test(line)) return line; if (/\bBTC\b/.test(line)) return line.replace(/\bBTC\b/, '$BTC'); return line.startsWith('❓ ') ? '❓ $BTC: ' + line.slice(2) : '$BTC ' + line; }
-function capTags(txt) { const L = plainCash(txt).split('\n'), qi = L.findIndex(l => l.startsWith('❓')); L[0] = ensureCash(L[0]); if (qi >= 0) L[qi] = ensureCash(L[qi]); else L.push('❓ $BTC'); let out = L.join('\n').replace(/\s+$/, ''); if (!out.includes(HASH)) out += '\n\n' + HASH; return guardCash(out); }
-
-function genAll(posts, now) { USEDI = {}; USEDS = new Set(); DSEED = iso(now).slice(0, 10); const out = new Map();
-  GENN = 0; for (const p of posts.slice().sort((a, b) => a.t - b.t)) { GENN++; PICK = {}; let t = null; try { GENN = (GENN || 0); const c = ctxOf(p); const x = c && assemble(c); if (x) t = capTags(x); } catch (e) { console.error('post gen failed', p.id, e); } if (t) out.set(p.id, t); }
-  return out; }
-
-
-/* ===== Ghi đè: thêm biến thể câu chữ để các bài trong ngày không trùng nhau ===== */
-let GENN = 0; const VP = (fam, arr) => { const i = choose(fam, arr, (GENN + hash(fam)) % arr.length); return EN() ? arr[i][0] : arr[i][1]; };
-function levelsLine(s) { const y = s.yH != null, w = s.wH != null; if (!y && !w) return null; const yl = fP(s.yL) + '–' + fP(s.yH), wl = w ? fP(s.wL) + '–' + fP(s.wH) : '';
-  return VP('lv', [[(y ? 'Yesterday ' + yl : '') + (y && w ? ' · ' : '') + (w ? 'Week ' + wl : ''), (y ? 'Hôm qua ' + yl : '') + (y && w ? ' · ' : '') + (w ? 'Tuần này ' + wl : '')],
-    [(y ? 'Prev-day range ' + yl : '') + (y && w ? ' | ' : '') + (w ? 'week-to-date ' + wl : ''), (y ? 'Biên độ hôm qua ' + yl : '') + (y && w ? ' | ' : '') + (w ? 'từ đầu tuần ' + wl : '')],
-    [(y ? 'Y-low ' + fP(s.yL) + ' / Y-high ' + fP(s.yH) : '') + (y && w ? ' · ' : '') + (w ? 'week low ' + fP(s.wL) + ' / high ' + fP(s.wH) : ''), (y ? 'Đáy hôm qua ' + fP(s.yL) + ' / đỉnh ' + fP(s.yH) : '') + (y && w ? ' · ' : '') + (w ? 'đáy tuần ' + fP(s.wL) + ' / đỉnh ' + fP(s.wH) : '')],
-    ['Key range: ' + (y ? 'yesterday ' + yl : '') + (y && w ? ', ' : '') + (w ? 'this week ' + wl : ''), 'Vùng quan trọng: ' + (y ? 'hôm qua ' + yl : '') + (y && w ? ', ' : '') + (w ? 'tuần này ' + wl : '')]]); }
-function snapLine(s) { const c = s.chg != null ? pctL(s.chg, 1) : null, tdy = s.today != null ? pctL(s.today, 1) : null, v = s.qv != null ? volTxt(s.qv) : null, px = fP(s.px);
-  return VP('snap', [['BTC ' + px + (c ? ' · 24h ' + c : '') + (v ? ' · vol ' + v : '') + (tdy ? ' · today ' + tdy : ''), 'BTC ' + px + (c ? ' · 24h ' + c : '') + (v ? ' · KL ' + v : '') + (tdy ? ' · hôm nay ' + tdy : '')],
-    ['Price ' + px + (c || tdy ? ' (' + [c ? '24h ' + c : '', tdy ? 'today ' + tdy : ''].filter(Boolean).join(', ') + ')' : '') + (v ? ' on ' + v + ' volume' : ''), 'Giá ' + px + (c || tdy ? ' (' + [c ? '24h ' + c : '', tdy ? 'hôm nay ' + tdy : ''].filter(Boolean).join(', ') + ')' : '') + (v ? ', khối lượng ' + v : '')],
-    ['BTC trades at ' + px + (c ? ': 24h ' + c : '') + (v ? ', 24h volume ' + v : ''), 'BTC đang ở ' + px + (c ? ': 24h ' + c : '') + (v ? ', khối lượng 24h ' + v : '')]]); }
-function posShort(s) { const f = s.fund != null ? fundTxt(s.fund) : null, o = s.oiUsd != null ? volTxt(s.oiUsd) : null, oc = s.oiChg != null ? pctL(s.oiChg, 1) : null, g = s.gls != null ? fL(s.gls, 2) : null, tp = s.tls != null ? fL(s.tls, 2) : null; if (!f && !o && !g && !tp) return null;
-  return VP('ps', [[[f && 'funding ' + f, o && 'OI ' + o + (oc ? ' (24h ' + oc + ')' : ''), g && 'L/S ' + g, tp && 'top traders ' + tp].filter(Boolean).join(' · '), [f && 'funding ' + f, o && 'OI ' + o + (oc ? ' (24h ' + oc + ')' : ''), g && 'L/S ' + g, tp && 'top trader ' + tp].filter(Boolean).join(' · ')],
-    [['Derivatives: ' + [f && 'funding ' + f, o && 'OI ' + o + (oc ? ' (' + oc + ' 24h)' : ''), g && 'accounts L/S ' + g, tp && 'top traders ' + tp].filter(Boolean).join(', ')][0], 'Phái sinh: ' + [f && 'funding ' + f, o && 'OI ' + o + (oc ? ' (' + oc + ' 24h)' : ''), g && 'L/S tài khoản ' + g, tp && 'top trader ' + tp].filter(Boolean).join(', ')],
-    ['Positioning → ' + [f && 'funding ' + f, o && 'OI ' + o + (oc ? ' ' + oc : ''), g && 'L/S ' + g, tp && 'top ' + tp].filter(Boolean).join(' | '), 'Vị thế → ' + [f && 'funding ' + f, o && 'OI ' + o + (oc ? ' ' + oc : ''), g && 'L/S ' + g, tp && 'top ' + tp].filter(Boolean).join(' | ')]]); }
-function posLines(s) { const L = [];
-  if (s.fund != null) { const f = fundTxt(s.fund), i = fundInterp(s.fund); L.push('• ' + VP('pf', [['Funding ' + f + ' (' + i + ')', 'Funding ' + f + ' (' + i + ')'], ['Funding rate ' + f + ': ' + i, 'Funding ' + f + ': ' + i], ['Perp funding sits at ' + f + ', ' + i, 'Funding perp ở ' + f + ', ' + i], ['Funding: ' + f + ' → ' + i, 'Funding: ' + f + ' → ' + i], ['Current funding ' + f + ' (' + i + ')', 'Funding hiện tại ' + f + ' (' + i + ')']])); }
-  if (s.oiUsd != null) { const o = volTxt(s.oiUsd), c = s.oiChg != null ? pctL(s.oiChg) : null; L.push('• ' + VP('po', [['Open interest ' + o + (c ? ', 24h ' + c : ''), 'OI ' + o + (c ? ', 24h ' + c : '')], ['OI ' + o + (c ? ' with a 24h change of ' + c : ''), 'OI ' + o + (c ? ', thay đổi 24h ' + c : '')], ['Futures open interest ' + o + (c ? ' (' + c + ' vs 24h ago)' : ''), 'OI futures ' + o + (c ? ' (' + c + ' so với 24h trước)' : '')], ['Open interest at ' + o + (c ? ', ' + c + ' over 24h' : ''), 'OI ở mức ' + o + (c ? ', ' + c + ' trong 24h' : '')], ['Total OI: ' + o + (c ? ' (' + c + ' in 24h)' : ''), 'Tổng OI: ' + o + (c ? ' (' + c + ' trong 24h)' : '')]])); }
-  if (s.gls != null) { const g = fL(s.gls, 2), i = lsInterp(s.gls, false); L.push('• ' + VP('pg', [['Global long/short accounts ' + g + ' (' + i + ')', 'Long/Short tài khoản toàn sàn ' + g + ' (' + i + ')'], ['Account-based long/short ratio ' + g + ': ' + i, 'Tỷ lệ Long/Short theo tài khoản ' + g + ': ' + i], ['Long/short account ratio ' + g + ', ' + i, 'Tỷ lệ tài khoản Long/Short ' + g + ', ' + i], ['All-accounts L/S ' + g + ' (' + i + ')', 'L/S toàn bộ tài khoản ' + g + ' (' + i + ')'], ['Retail-heavy long/short ratio ' + g + ': ' + i, 'Tỷ lệ Long/Short phía nhỏ lẻ ' + g + ': ' + i]])); }
-  if (s.tls != null) { const t = fL(s.tls, 2), i = lsInterp(s.tls, true); L.push('• ' + VP('pt', [['Top trader positions ' + t + ' (' + i + ')', 'Vị thế top trader ' + t + ' (' + i + ')'], ['Top traders long/short ' + t + ': ' + i, 'Top trader Long/Short ' + t + ': ' + i], ['Large-trader positioning ' + t + ', ' + i, 'Vị thế trader lớn ' + t + ', ' + i], ['Top-trader position ratio ' + t + ' (' + i + ')', 'Tỷ lệ vị thế top trader ' + t + ' (' + i + ')'], ['Position-weighted L/S ' + t + ': ' + i, 'L/S theo khối lượng vị thế ' + t + ': ' + i]])); }
-  return L; }
-const volLine = (q4, ratio) => VP('vol', [['Volume in that hour: ' + volTxt(q4) + ', about ' + fL(ratio, 1) + 'x the 24h hourly average.', 'Khối lượng trong giờ đó: ' + volTxt(q4) + ', khoảng ' + fL(ratio, 1) + ' lần mức trung bình theo giờ của 24h.'],
-  ['That hour printed ' + volTxt(q4) + ' of volume (' + fL(ratio, 1) + 'x the usual hourly pace).', 'Giờ đó có ' + volTxt(q4) + ' khối lượng (' + fL(ratio, 1) + ' lần nhịp thường lệ theo giờ).'], [fL(ratio, 1) + 'x normal hourly volume (' + volTxt(q4) + ') backed the move.', 'Khối lượng gấp ' + fL(ratio, 1) + ' lần bình thường (' + volTxt(q4) + ') đi cùng nhịp này.']]);
-const notSig = () => VP('ns', [['This is not a bot signal: the bot only trades range breaks between 21:45 and 01:45 VN.', 'Đây không phải tín hiệu của bot: bot chỉ giao dịch cú phá vùng trong khung 21:45–01:45 VN.'],
-  ['Just a market event; the bot itself only acts on the 20:30–21:30 range break.', 'Chỉ là một sự kiện thị trường; bot chỉ hành động khi có cú phá vùng 20:30–21:30.'], ['No bot trade here: it waits for an M15 close outside the 20:30–21:30 range.', 'Bot không vào lệnh ở đây: nó chờ nến M15 đóng ngoài vùng 20:30–21:30.']]);
-function planTxt(s, a) { const up = s.bias === 1;
-  if (s.chop != null && !s.chopOk) return VP('pl1', [['stay out. CHOP says ranging, so BTC is skipped for the whole session.', 'đứng ngoài. CHOP cho thấy thị trường đi ngang nên bỏ qua BTC cả phiên.'], ['sit this one out: CHOP is in range territory, and the bot does not trade chop.', 'bỏ phiên này: CHOP đang ở vùng đi ngang và bot không giao dịch lúc nhiễu.'], ['no trade while CHOP stays above the cutoff; BTC is off the menu for the session.', 'không vào lệnh khi CHOP còn trên ngưỡng; BTC bị loại khỏi phiên này.']]);
-  if (!s.bias) return VP('pl2', [['stay out while H1 and H4 disagree; a trade only comes into play once both line up.', 'đứng ngoài khi H1 và H4 chưa cùng chiều; chỉ xét lệnh khi hai khung đồng thuận.'], ['wait: H1 and H4 point different ways, so there is no directional edge yet.', 'chờ: H1 và H4 đang chỉ hai hướng khác nhau nên chưa có lợi thế về hướng.']]);
-  if (s.adx < 25) return T('stay out while H1 ADX is below 25. If ADX gets to 25+ and price closes ' + (up ? 'above the range high' : 'below the range low') + ', a ' + (up ? 'LONG' : 'SHORT') + ' comes into play.', 'đứng ngoài khi ADX H1 dưới 25. Nếu ADX lên 25+ và giá đóng ' + (up ? 'trên đỉnh vùng' : 'dưới đáy vùng') + ' thì mới xét ' + (up ? 'LONG' : 'SHORT') + '.');
-  return T((up ? 'LONG if an M15 candle closes above the range high' + (a && a.rangeDone ? ' ' + fP(a.H) : '') : 'SHORT if an M15 candle closes below the range low' + (a && a.rangeDone ? ' ' + fP(a.L) : '')) + ', with VWAP agreeing, between 21:45 and 01:45 VN. A break against the trend is ignored.',
-    (up ? 'LONG nếu nến M15 đóng trên đỉnh vùng' + (a && a.rangeDone ? ' ' + fP(a.H) : '') : 'SHORT nếu nến M15 đóng dưới đáy vùng' + (a && a.rangeDone ? ' ' + fP(a.L) : '')) + ', VWAP đồng thuận, trong khung 21:45–01:45 VN. Phá ngược xu hướng thì bỏ qua.'); }
-function botLine(a, t) {
-  if (!a.rangeDone) return T('Not enough data for the 20:30–21:30 range.', 'Chưa đủ dữ liệu vùng 20:30–21:30.');
-  if (a.chop != null && !a.chopOk) { const c = fL(a.chop, 1), m = fL(CHOP_MAX, 1), hm = a.brk ? vnHM(a.brk.te) : '', side = a.brk ? (a.brk.d === 1 ? T('above', 'trên') : T('below', 'dưới')) : '';
-    return VP('bc', [[a.brk ? 'Bot stayed out: CHOP ' + c + ' > ' + m + ' (ranging market). An M15 candle closed ' + side + ' the range at ' + hm + ', but the CHOP filter blocked it.' : 'Bot stayed out: CHOP ' + c + ' > ' + m + ' (ranging market). No M15 close outside the range so far.', a.brk ? 'Bot đứng ngoài vì CHOP ' + c + ' > ' + m + ' (thị trường đi ngang). Có nến M15 đóng ' + side + ' vùng lúc ' + hm + ' nhưng bộ lọc CHOP không cho vào.' : 'Bot đứng ngoài vì CHOP ' + c + ' > ' + m + ' (thị trường đi ngang). Chưa có nến M15 nào đóng ngoài vùng.'],
-      [a.brk ? 'The CHOP filter (' + c + ' vs ' + m + ') kept the bot out' + '; the ' + hm + ' candle that closed ' + side + ' the range does not count.' : 'CHOP ' + c + ' is above ' + m + ', so the bot is sidelined; price has stayed inside the range.', a.brk ? 'Bộ lọc CHOP (' + c + ' so với ' + m + ') giữ bot đứng ngoài; nến lúc ' + hm + ' đóng ' + side + ' vùng không được tính.' : 'CHOP ' + c + ' cao hơn ' + m + ' nên bot đứng ngoài; giá vẫn nằm trong vùng.'],
-      [a.brk ? 'No trade: ranging market (CHOP ' + c + '). The ' + hm + ' close ' + side + ' the range was filtered out.' : 'No trade: ranging market (CHOP ' + c + ') and no close outside the range yet.', a.brk ? 'Không vào lệnh: thị trường đi ngang (CHOP ' + c + '). Nến đóng ' + side + ' vùng lúc ' + hm + ' đã bị lọc.' : 'Không vào lệnh: thị trường đi ngang (CHOP ' + c + ') và chưa có nến đóng ngoài vùng.']]); }
-  if (a.sig && a.trade) { const side = a.sig.d === 1 ? 'LONG' : 'SHORT', st = a.done ? T('closed: ', 'đã đóng: ') + whyL(a.why) : T('still open', 'đang mở') + (a.half ? T(', 50% taken at TP1', ', đã chốt 50% ở TP1') : ''), R = (a.R >= 0 ? '+' : EN() ? '-' : '−') + Math.abs(a.R).toFixed(2).replace('.', EN() ? '.' : ',');
-    return VP('bt', [['The bot took a ' + side + ' at ' + vnHM(a.sig.t + 900) + ', entry ' + fP(a.entry) + ' (SL ' + fP(a.sl0) + ', TP1 ' + fP(a.tp1) + '). Status (' + st + '): ' + pctL(a.move) + ' in the trade direction (' + R + 'R, before fees).' + (a.move < 0 ? ' This one is a loser.' : ''), 'Bot vào ' + side + ' lúc ' + vnHM(a.sig.t + 900) + ', giá vào ' + fP(a.entry) + ' (SL ' + fP(a.sl0) + ', TP1 ' + fP(a.tp1) + '). Trạng thái (' + st + '): ' + pctL(a.move) + ' theo hướng lệnh (' + R + 'R, chưa trừ phí).' + (a.move < 0 ? ' Lệnh này đang lỗ.' : '')],
-      [side + ' signal at ' + vnHM(a.sig.t + 900) + ' → entry ' + fP(a.entry) + ', stop ' + fP(a.sl0) + ', first target ' + fP(a.tp1) + '. So far (' + st + '): ' + pctL(a.move) + ' (' + R + 'R, before fees).' + (a.move < 0 ? ' Losses happen, and this is one.' : ''), 'Tín hiệu ' + side + ' lúc ' + vnHM(a.sig.t + 900) + ' → vào ' + fP(a.entry) + ', dừng lỗ ' + fP(a.sl0) + ', mục tiêu đầu ' + fP(a.tp1) + '. Hiện tại (' + st + '): ' + pctL(a.move) + ' (' + R + 'R, chưa trừ phí).' + (a.move < 0 ? ' Có lúc lỗ, và đây là một lệnh lỗ.' : '')]]); }
-  if (a.sig) return T('A ' + (a.sig.d === 1 ? 'LONG' : 'SHORT') + ' signal fired at ' + vnHM(a.sig.t + 900) + '; entry comes on the next candle open.', 'Tín hiệu ' + (a.sig.d === 1 ? 'LONG' : 'SHORT') + ' xuất hiện lúc ' + vnHM(a.sig.t + 900) + '; vào lệnh ở giá mở nến kế.');
-  if (a.brk) { const w = brkWhy(a.brk).join(', '), sd = a.brk.d === 1 ? T('above the range high', 'trên đỉnh vùng') : T('below the range low', 'dưới đáy vùng');
-    return VP('bk', [['An M15 candle closed ' + sd + ' at ' + vnHM(a.brk.te) + ' but it was not valid: ' + w + ' → stayed out.', 'Có nến M15 đóng ' + sd + ' lúc ' + vnHM(a.brk.te) + ' nhưng không hợp lệ: ' + w + ' → đứng ngoài.'], ['The ' + vnHM(a.brk.te) + ' close ' + sd + ' failed the checks (' + w + '), so the bot passed.', 'Nến đóng lúc ' + vnHM(a.brk.te) + ' ' + sd + ' không qua bộ lọc (' + w + '), nên bot bỏ qua.']]); }
-  return VP('bn', [['No M15 close outside the range so far → no trade.', 'Chưa có nến M15 nào đóng ngoài vùng → chưa có lệnh.'], ['Price has stayed inside the range; the bot has nothing to do yet.', 'Giá vẫn nằm trong vùng; bot chưa có việc để làm.'], ['The range is intact: no M15 close beyond it, so no entry.', 'Vùng giá còn nguyên: chưa có nến M15 đóng vượt ra ngoài nên chưa vào lệnh.']]); }
-function hypoLine(h) { if (!h) return null; const v = h.move > 0.25 ? T('staying out missed a move', 'đứng ngoài đã bỏ lỡ một nhịp') : h.move < -0.25 ? T('staying out avoided a loss', 'đứng ngoài đã tránh được một nhịp lỗ') : T('roughly flat, so staying out cost nothing', 'gần như đi ngang, đứng ngoài không mất gì'), sd = h.d === 1 ? T('long', 'Long') : T('short', 'Short');
-  return VP('hy', [['Hypothetical (not a real trade): the blocked ' + sd + ' breakout, entered at ' + fP(h.e) + ', would be ' + pctL(h.move) + (h.final ? ' by 01:45' : ' so far') + ' before fees → ' + v + '.', 'Giả định (không phải lệnh thật): nếu vào ' + sd + ' theo cú phá bị chặn ở ' + fP(h.e) + ', ' + (h.final ? 'tới 01:45' : 'đến giờ') + ' sẽ ' + pctL(h.move) + ' (chưa trừ phí) → ' + v + '.'],
-    ['What-if, clearly hypothetical: taking that blocked ' + sd + ' at ' + fP(h.e) + ' would show ' + pctL(h.move) + (h.final ? ' at 01:45' : ' right now') + ' (before fees), i.e. ' + v + '.', 'Chỉ là giả định: nếu vào ' + sd + ' bị chặn đó ở ' + fP(h.e) + ' thì ' + (h.final ? 'lúc 01:45' : 'lúc này') + ' là ' + pctL(h.move) + ' (chưa trừ phí), tức ' + v + '.'],
-    ['Counterfactual (hypothetical only): the filtered ' + sd + ' from ' + fP(h.e) + ' stands at ' + pctL(h.move) + (h.final ? ' by the 01:45 close' : ' now') + ' before fees; ' + v + '.', 'Phản thực tế (chỉ giả định): lệnh ' + sd + ' bị lọc từ ' + fP(h.e) + ' đang ở ' + pctL(h.move) + (h.final ? ' tại 01:45' : ' lúc này') + ' (chưa trừ phí); ' + v + '.']]); }
-
-function trendTxt(s) { const a = dW(s.b1), b = dW(s.b4), ad = fL(s.adx, 0), lo = s.adx < 25;
-  return VP('tr', [['H1 ' + a + ', H4 ' + b + (s.bias ? ' → aligned ' + a : ' → not aligned') + ' · H1 ADX ' + ad + (lo ? ' (below 25)' : ''), 'H1 ' + a + ', H4 ' + b + (s.bias ? ' → cùng chiều ' + a : ' → chưa đồng thuận') + ' · ADX H1 ' + ad + (lo ? ' (dưới 25)' : '')],
-    ['Trend: H1 ' + a + ' / H4 ' + b + (s.bias ? ', timeframes agree' : ', timeframes disagree') + '; ADX(H1) ' + ad + (lo ? ', under 25' : ', 25 or higher'), 'Xu hướng: H1 ' + a + ' / H4 ' + b + (s.bias ? ', hai khung đồng thuận' : ', hai khung lệch nhau') + '; ADX(H1) ' + ad + (lo ? ', dưới 25' : ', từ 25 trở lên')],
-    ['H1 is ' + a + ' and H4 is ' + b + (s.bias ? ', so the bias is ' + a : ', so there is no clear bias') + ' (H1 ADX ' + ad + ')', 'H1 ' + a + ' và H4 ' + b + (s.bias ? ', nên thiên hướng là ' + a : ', nên chưa có thiên hướng rõ') + ' (ADX H1 ' + ad + ')']]); }
-function chopTxt(s) { if (s.chop == null) return T('H4 CHOP: not enough data', 'CHOP H4: chưa đủ dữ liệu'); const c = fL(s.chop, 1), m = fL(CHOP_MAX, 1), ok = s.chopOk;
-  return VP('ch', [['H4 CHOP ' + c + ' → ' + (ok ? 'trending ✓' : 'ranging ✗ (above ' + m + ')'), 'CHOP H4 ' + c + ' → ' + (ok ? 'có xu hướng ✓' : 'đi ngang ✗ (trên ' + m + ')')],
-    ['Choppiness index (H4) ' + c + ': ' + (ok ? 'trending, below ' + m : 'ranging, above the ' + m + ' cutoff'), 'Chỉ số CHOP (H4) ' + c + ': ' + (ok ? 'có xu hướng, dưới ' + m : 'đi ngang, trên ngưỡng ' + m)],
-    ['CHOP on H4 reads ' + c + ' (' + (ok ? 'trend-friendly' : 'choppy') + '; cutoff ' + m + ')', 'CHOP H4 đang ở ' + c + ' (' + (ok ? 'thuận lợi cho xu hướng' : 'nhiễu') + '; ngưỡng ' + m + ')']]); }
-function emaLine(s) { if (!(s.e20 > 0)) return null; const ab = s.px > s.e20 && s.px > s.e50, be = s.px < s.e20 && s.px < s.e50, rel = ab ? 1 : be ? -1 : 0;
-  return VP('ema', [['M15 EMA20 ' + fP0(s.e20) + ' / EMA50 ' + fP0(s.e50) + ': price is ' + (rel > 0 ? 'above both' : rel < 0 ? 'below both' : 'between them'), 'EMA20 ' + fP0(s.e20) + ' / EMA50 ' + fP0(s.e50) + ' (M15): giá ' + (rel > 0 ? 'trên cả hai' : rel < 0 ? 'dưới cả hai' : 'nằm giữa hai đường')],
-    ['Short-term trend (M15): EMA20 ' + fP0(s.e20) + ', EMA50 ' + fP0(s.e50) + '; price ' + (rel > 0 ? 'rides above them' : rel < 0 ? 'sits below them' : 'is caught between them'), 'Xu hướng ngắn (M15): EMA20 ' + fP0(s.e20) + ', EMA50 ' + fP0(s.e50) + '; giá ' + (rel > 0 ? 'nằm trên cả hai' : rel < 0 ? 'nằm dưới cả hai' : 'kẹt giữa hai đường')],
-    ['EMAs (15m): 20 at ' + fP0(s.e20) + ', 50 at ' + fP0(s.e50) + ' → price ' + (rel > 0 ? 'above' : rel < 0 ? 'below' : 'in between'), 'EMA (15m): 20 ở ' + fP0(s.e20) + ', 50 ở ' + fP0(s.e50) + ' → giá ' + (rel > 0 ? 'trên' : rel < 0 ? 'dưới' : 'ở giữa')]]); }
-
-
-/* ===== Ảnh chart kiểu sàn (toàn bộ chữ trong ảnh là tiếng Anh). Nến M15 thật từ Binance. ===== */
+/* ===== Exchange-style chart image (all text in the image is English, times UTC). Real M15 candles from Binance. ===== */
 const CH = { W: 1200, H: 900, bg: '#0b0e11', grid: '#1e2329', txt: '#eaecef', mut: '#848e9c', up: '#0ecb81', dn: '#f6465d', e20: '#f0b90b', e50: '#b07cff' };
 const sgn2 = x => (x >= 0 ? '+' : '-') + Math.abs(x).toFixed(2) + '%';
 function niceStep(range, n) { const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
@@ -535,29 +420,29 @@ function drawChart(cv, p, scale) {
   g.fillStyle = CH.bg; g.fillRect(0, 0, W, H);
   // y-scale
   let hi = Math.max(...bars.map(b => b.h)), lo = Math.min(...bars.map(b => b.l)); const span0 = hi - lo, y = levelsOfDay(vm0(p.t));
-  const lvls = []; if (y) { lvls.push({ v: y.h, n: 'Y-High' }, { v: y.l, n: 'Y-Low' }); }
+  const lvls = []; if (y) { lvls.push({ v: y.h, n: "Yesterday's High" }, { v: y.l, n: "Yesterday's Low" }); }
   for (const l of lvls) { if (l.v > hi && l.v - hi < span0 * 0.35) hi = l.v + span0 * 0.02; if (l.v < lo && lo - l.v < span0 * 0.35) lo = l.v - span0 * 0.02; }
   const pad = (hi - lo) * 0.07; hi += pad; lo -= pad; const Y = v => B1 - (v - lo) / (hi - lo) * (B1 - T0);
   // title
   g.textBaseline = 'alphabetic'; g.fillStyle = CH.txt; g.font = 'bold 32px -apple-system, Helvetica, Arial, sans-serif';
-  const dTxt = isSess ? 'US Session ' + vnDateEN(c.S.o0) : vnDateEN(p.t);
+  const dTxt = isSess ? 'US Session ' + utcDate(c.S.o0) : utcDate(p.t);
   g.fillText('BTC/USDT Perp · 15m · ' + dTxt, L0, 48);
   const last = bars[bars.length - 1], chg24 = s.chg;
   g.font = '22px -apple-system, Helvetica, Arial, sans-serif'; g.fillStyle = CH.mut;
-  g.fillText(KIND_EN[p.type] + ' · ' + vnHM(p.t) + ' UTC+7 · ' + vnDateEN(p.t), L0, 80);
+  g.fillText(KIND_EN[p.type] + ' · ' + utcHM(p.t) + ' UTC · ' + utcDate(p.t), L0, 80);
   g.fillText('O ' + fP(last.o) + '  H ' + fP(last.h) + '  L ' + fP(last.l) + '  C ' + fP(last.c) + (chg24 != null ? '  24h ' + sgn2(chg24) : ''), L0, 110);
   // grid + right axis
   const step = niceStep(hi - lo, 7); g.font = '21px Helvetica, Arial, sans-serif'; g.lineWidth = 1;
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { const yy = Y(v); g.strokeStyle = CH.grid; g.beginPath(); g.moveTo(L0, yy); g.lineTo(R0, yy); g.stroke(); g.fillStyle = CH.mut; g.fillText(step >= 1 ? fP0(v) : v.toFixed(1), R0 + 10, yy + 7); }
   // time axis + vertical grid
-  g.textAlign = 'center'; for (let i = i0; i <= iEnd; i++) { const tt = B[i].t; if ((tt + VN) % (3 * 3600) === 0) { const x = X(i) - cw / 2; g.strokeStyle = CH.grid; g.beginPath(); g.moveTo(x, T0); g.lineTo(x, V1); g.stroke(); const mid = (tt + VN) % DAY === 0; g.fillStyle = mid ? CH.txt : CH.mut; g.font = (mid ? 'bold ' : '') + '21px Helvetica, Arial, sans-serif'; g.fillText(mid ? vnDateEN(tt) : vnHM(tt), x, V1 + 32); } } g.textAlign = 'left';
+  g.textAlign = 'center'; for (let i = i0; i <= iEnd; i++) { const tt = B[i].t; if (tt % (3 * 3600) === 0) { const x = X(i) - cw / 2; g.strokeStyle = CH.grid; g.beginPath(); g.moveTo(x, T0); g.lineTo(x, V1); g.stroke(); const mid = tt % DAY === 0; g.fillStyle = mid ? CH.txt : CH.mut; g.font = (mid ? 'bold ' : '') + '21px Helvetica, Arial, sans-serif'; g.fillText(mid ? utcDate(tt) : utcHM(tt), x, V1 + 32); } } g.textAlign = 'left';
   // range box
   if (showRange) { const x1 = Xt(c.S.o0) - cw / 2, x2 = Xt(c.S.o1) - cw / 2, xe = Math.min(R0, Xt(p.t) + cw / 2);
     g.fillStyle = 'rgba(240,185,11,0.10)'; g.fillRect(x1, Y(a.H), xe - x1, Y(a.L) - Y(a.H)); g.strokeStyle = CH.e20; g.lineWidth = 2; g.strokeRect(x1, Y(a.H), x2 - x1, Y(a.L) - Y(a.H));
     g.setLineDash([4, 5]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x2, Y(a.H)); g.lineTo(xe, Y(a.H)); g.moveTo(x2, Y(a.L)); g.lineTo(xe, Y(a.L)); g.stroke(); g.setLineDash([]);
-    g.fillStyle = CH.e20; g.font = '20px Helvetica, Arial, sans-serif'; const rl = 'Range 20:30–21:30 · H ' + fP(a.H) + ' · L ' + fP(a.L), rw = g.measureText(rl).width; g.fillText(rl, Math.min(R0 - rw - 6, Math.max(L0 + 4, x1 + 4)), Math.max(T0 + 18, Y(a.H) - 8)); }
+    g.fillStyle = CH.e20; g.font = '20px Helvetica, Arial, sans-serif'; const rl = 'Range 13:30–14:30 UTC · H ' + fP(a.H) + ' · L ' + fP(a.L), rw = g.measureText(rl).width; g.fillText(rl, Math.min(R0 - rw - 6, Math.max(L0 + 4, x1 + 4)), (a.brk && a.brk.te <= p.t && a.brk.d === -1) ? Y(a.L) + 26 : Math.max(T0 + 18, Y(a.H) - 8)); }
   // yesterday levels (dashed)
-  g.font = '20px Helvetica, Arial, sans-serif'; for (const l of lvls) { if (l.v < lo || l.v > hi) continue; const yy = Y(l.v); g.strokeStyle = l.n === 'Y-High' ? '#5b9cf6' : '#ff9f43'; g.fillStyle = g.strokeStyle; g.lineWidth = 1.5; g.setLineDash([10, 7]); g.beginPath(); g.moveTo(L0, yy); g.lineTo(R0, yy); g.stroke(); g.setLineDash([]); g.fillText(l.n + ' ' + fP(l.v), L0 + 6, yy - 7); }
+  g.font = '20px Helvetica, Arial, sans-serif'; for (const l of lvls) { if (l.v < lo || l.v > hi) continue; const yy = Y(l.v); g.strokeStyle = l.n === "Yesterday's High" ? '#5b9cf6' : '#ff9f43'; g.fillStyle = g.strokeStyle; g.lineWidth = 1.5; g.setLineDash([10, 7]); g.beginPath(); g.moveTo(L0, yy); g.lineTo(R0, yy); g.stroke(); g.setLineDash([]); g.fillText(l.n + ' ' + fP(l.v), L0 + 6, yy - 7); }
   // volume
   const vmax = Math.max(...bars.map(b => b.v)); g.fillStyle = CH.mut; g.font = '20px Helvetica, Arial, sans-serif'; g.fillText('Volume (BTC) ' + last.v.toFixed(0), L0, V0 + 4);
   bars.forEach((b, k) => { const x = L0 + (k + 0.5) * cw, up = b.c >= b.o, h = (b.v / vmax) * (V1 - V0 - 22); g.fillStyle = up ? 'rgba(14,203,129,0.55)' : 'rgba(246,70,93,0.55)'; g.fillRect(x - cw * 0.34, V1 - h, cw * 0.68, h); });
@@ -567,7 +452,7 @@ function drawChart(cv, p, scale) {
   bars.forEach((b, k) => { const x = L0 + (k + 0.5) * cw, up = b.c >= b.o; g.strokeStyle = g.fillStyle = up ? CH.up : CH.dn; g.lineWidth = Math.max(1.4, cw * 0.12); g.beginPath(); g.moveTo(x, Y(b.h)); g.lineTo(x, Y(b.l)); g.stroke(); const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); g.fillRect(x - cw * 0.34, y1, cw * 0.68, Math.max(2, y2 - y1)); });
   ema(D.e20, CH.e20); ema(D.e50, CH.e50);
   // legend
-  g.font = '21px Helvetica, Arial, sans-serif'; let lx = R0 - 600; const leg = [[CH.e20, 'EMA20 ' + fP0(s.e20)], [CH.e50, 'EMA50 ' + fP0(s.e50)], ['#5b9cf6', 'Y-High/Low (dashed)']]; if (showRange) leg.push([CH.e20, 'Range']);
+  g.font = '21px Helvetica, Arial, sans-serif'; let lx = R0 - 600; const leg = [[CH.e20, 'EMA20 ' + fP0(s.e20)], [CH.e50, 'EMA50 ' + fP0(s.e50)], ['#5b9cf6', "Yesterday's high/low (dashed)"]]; if (showRange) leg.push([CH.e20, 'Range']);
   lx = L0; for (const [col, tx] of leg) { g.fillStyle = col; g.fillRect(lx, 124, 22, 5); g.fillStyle = CH.mut; g.fillText(tx, lx + 30, 131); lx += 40 + g.measureText(tx).width; }
   // markers
   const lab = (txt, w, x, y) => { const c0 = g.fillStyle; g.fillStyle = 'rgba(11,14,17,0.82)'; g.fillRect(x - 5, y - 21, w + 10, 29); g.fillStyle = c0; g.fillText(txt, x, y); };
@@ -577,10 +462,10 @@ function drawChart(cv, p, scale) {
     else { const yy = Y(b.c); g.beginPath(); g.arc(x, yy, 8, 0, 7); g.fill(); g.font = 'bold 22px Helvetica, Arial, sans-serif'; const w = g.measureText(label).width; lab(label, w, Math.min(R0 - w - 4, Math.max(L0 + 4, x - w / 2)), yy - 18); } };
   const vline = (i, label, col) => { if (i < i0 || i > iEnd) return; const x = X(i); g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([3, 6]); g.beginPath(); g.moveTo(x, T0); g.lineTo(x, V1); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.font = 'bold 22px Helvetica, Arial, sans-serif'; const w = g.measureText(label).width; lab(label, w, Math.min(R0 - w - 4, Math.max(L0 + 4, x - w / 2)), T0 + 40); };
   const bk = a.brk && a.brk.te <= p.t ? a.brk : null;
-  if (bk && (showRange || p.type === 'ev_break')) mark(bk.i, bk.d === 1 ? 1 : -1, 'Breakout ' + (bk.d === 1 ? '▲' : '▼') + ' ' + vnHM(bk.te), bk.d === 1 ? CH.up : CH.dn);
+  if (bk && (showRange || p.type === 'ev_break')) mark(bk.i, bk.d === 1 ? 1 : -1, 'Breakout ' + (bk.d === 1 ? '▲' : '▼') + ' ' + utcHM(bk.te), bk.d === 1 ? CH.up : CH.dn);
   if (showRange && a.trade && a.entryT && a.entryT <= p.t) { const ei = idxOf(B, a.entryT); if (ei >= 0) mark(ei, 0, 'Bot ' + (a.sig.d === 1 ? 'LONG' : 'SHORT') + ' entry ' + fP(a.entry), '#ffffff'); }
   if (p.type === 'ev_move') mark(p.i, p.ret >= 0 ? 1 : -1, sgn2(p.ret) + ' in 1h', p.ret >= 0 ? CH.up : CH.dn);
-  if (p.type === 'ev_cross') mark(p.i, 0, 'Crossed Y-' + (p.dir === 1 ? 'High' : 'Low'), '#5b9cf6');
+  if (p.type === 'ev_cross') mark(p.i, 0, 'Crossed yesterday\'s ' + (p.dir === 1 ? 'high' : 'low'), '#5b9cf6');
   if (p.type === 'ev_fund') vline(lastClosed(p.t), 'Funding flip ' + (p.from * 100).toFixed(4) + '% → ' + (p.to * 100).toFixed(4) + '%', '#b07cff');
   if (p.type === 'ev_oi') vline(lastClosed(p.t), 'OI ' + sgn2(p.chg) + ' / 4h', '#5b9cf6');
   // last price tag
@@ -588,25 +473,25 @@ function drawChart(cv, p, scale) {
   g.fillStyle = up ? CH.up : CH.dn; g.fillRect(R0, ly - 17, 120, 34); g.fillStyle = '#0b0e11'; g.font = 'bold 22px Helvetica, Arial, sans-serif'; g.fillText(fP(last.c), R0 + 8, ly + 8);
   // watermark + footer
   g.save(); g.translate(W / 2 - 40, 420); g.rotate(-0.28); g.font = 'bold 110px Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(234,236,239,0.045)'; g.fillText('US Session Bot', 0, 0); g.restore(); g.textAlign = 'left';
-  g.fillStyle = CH.mut; g.font = '21px Helvetica, Arial, sans-serif'; g.fillText('Time: UTC+7 · Data: Binance Futures · Not financial advice', L0, H - 38);
+  g.fillStyle = CH.mut; g.font = '21px Helvetica, Arial, sans-serif'; g.fillText('Time: UTC · Data: Binance Futures · Not financial advice', L0, H - 38);
   return true; }
 
 
-/* ===== Giao diện: feed bài, tự làm mới ===== */
+/* ===== UI: post feed, auto-refresh ===== */
 let POSTS = [], CARDS = new Map(), SEEN = new Map(), LOADED = false, BUSY = false, FIRSTRENDER = true, CHARTQ = [], CHARTBUSY = false;
-const TIP = 'Square cho tối đa 3 $coin/bài – bài đã để 2, chừa 1 cho Thêm biểu đồ.';
+const TIP = 'Binance Square allows up to 3 cashtags per post and the chart widget counts as one. Posts use $BTC only, so there is room for "Add chart" (BTCUSDT).';
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2500); }
 function autosize(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(170, ta.scrollHeight + 6) + 'px'; }
-function cnt(card) { const ta = card.ta, n = countCash(ta.value); card.cnt.textContent = ta.value.length + ' ký tự · $coin: ' + n + '/3'; card.cnt.style.color = n > 3 ? 'var(--red)' : ''; }
-async function copyCard(card) { const t = card.ta.value; try { await navigator.clipboard.writeText(t); toast('Đã sao chép bài'); } catch (e) { card.ta.focus(); card.ta.select(); card.ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { } toast(ok ? 'Đã sao chép bài' : 'Không tự chép được – hãy chọn và sao chép thủ công'); } }
+function cnt(card) { const ta = card.ta, n = countCash(ta.value); card.cnt.textContent = ta.value.length + ' chars · cashtags: ' + n + ' (max 2 in text)'; card.cnt.style.color = n > 2 ? 'var(--red)' : ''; }
+async function copyCard(card) { const t = card.ta.value; try { await navigator.clipboard.writeText(t); toast('Post copied'); } catch (e) { card.ta.focus(); card.ta.select(); card.ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { } toast(ok ? 'Post copied' : 'Could not copy automatically: select the text and copy it manually'); } }
 function downloadChart(card) { const cv = document.createElement('canvas'), sc = Math.max(1, Math.min(2, Math.ceil(window.devicePixelRatio || 1)));
-  if (!drawChart(cv, card.post, sc)) { toast('Chưa vẽ được ảnh'); return; }
-  cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'btc-' + card.post.type + '-' + iso(card.post.t).slice(0, 10) + '-' + vnHM(card.post.t).replace(':', '') + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Đã tạo ảnh PNG'); }, 'image/png'); }
+  if (!drawChart(cv, card.post, sc)) { toast('Chart is not ready yet'); return; }
+  cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'btc-' + card.post.type + '-' + iso(card.post.t).slice(0, 10) + '-' + utcHM(card.post.t).replace(':', '') + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Chart PNG created'); }, 'image/png'); }
 function makeCard(p) { const d = document.createElement('div'); d.className = 'card post';
-  d.innerHTML = '<div class="phead"><div><span class="ptime"></span><span class="ptype"></span></div><div class="badges"><span class="badge nw" hidden>Mới</span><span class="badge lt" hidden>Bài mới nhất</span></div></div>'
-    + '<textarea spellcheck="false"></textarea><button class="btn sec upd" hidden>Có số liệu mới – bấm để cập nhật bài</button>'
-    + '<div class="lbl"><span class="small cnt">0 ký tự</span><button class="btn sec reset" style="width:auto;margin:0;padding:6px 12px">Soạn lại</button></div>'
-    + '<button class="btn copy">Sao chép</button><canvas width="1200" height="900"></canvas><button class="btn sec dl">Tải ảnh PNG (chart)</button><div class="small tip" style="margin-top:8px"></div>';
+  d.innerHTML = '<div class="phead"><div><span class="ptime"></span><span class="ptype"></span></div><div class="badges"><span class="badge nw" hidden>New</span><span class="badge lt" hidden>Latest post</span></div></div>'
+    + '<textarea spellcheck="false"></textarea><button class="btn sec upd" hidden>Fresh data available: tap to update this post</button>'
+    + '<div class="lbl"><span class="small cnt">0 chars</span><button class="btn sec reset" style="width:auto;margin:0;padding:6px 12px">Rewrite</button></div>'
+    + '<button class="btn copy">Copy post</button><canvas width="1200" height="900"></canvas><button class="btn sec dl">Download chart PNG</button><div class="small tip" style="margin-top:8px"></div>';
   const q = s => d.querySelector(s), card = { post: p, el: d, ta: q('textarea'), cnt: q('.cnt'), upd: q('.upd'), nw: q('.nw'), lt: q('.lt'), cv: q('canvas'), edited: false, gen: '' };
   q('.tip').textContent = TIP;
   card.ta.oninput = () => { if (countCash(card.ta.value) > 2) { const pos = card.ta.selectionStart; card.ta.value = guardCash(card.ta.value); try { card.ta.setSelectionRange(pos, pos); } catch (e) { } } card.edited = true; cnt(card); autosize(card.ta); };
@@ -619,28 +504,27 @@ function renderFeed() { const now = NOW(); const posts = buildFeed(now), texts =
   for (const [id, c] of CARDS) if (!ids.has(id)) { c.el.remove(); CARDS.delete(id); }
   shown.forEach((p, idx) => { let card = CARDS.get(p.id); const isNew = !card; if (!card) card = makeCard(p); card.post = p;
     if (!SEEN.has(p.id)) SEEN.set(p.id, FIRSTRENDER ? -1e12 : now);
-    card.el.querySelector('.ptime').textContent = vnDateEN(p.t) + ' · ' + vnHM(p.t) + ' VN';
-    card.el.querySelector('.ptype').textContent = KIND_VI[p.type];
+    card.el.querySelector('.ptime').textContent = utcDate(p.t) + ' · ' + utcHM(p.t) + ' UTC';
+    card.el.querySelector('.ptype').textContent = KIND_EN[p.type];
     card.nw.hidden = !(now - SEEN.get(p.id) < 600); card.lt.hidden = idx !== 0; card.el.classList.toggle('latest', idx === 0);
     const txt = texts.get(p.id);
     if (!card.edited) { if (card.ta.value !== txt) { card.ta.value = txt; cnt(card); } autosize(card.ta); card.upd.hidden = true; } else if (txt !== card.gen) card.upd.hidden = false;
-    card.gen = txt; if (host.children[idx] !== card.el) host.insertBefore(card.el, host.children[idx] || null); });
-  FIRSTRENDER = false; $('count').textContent = shown.length + ' bài hôm nay + phiên tối qua'; }
-async function refreshData(manual) { if (BUSY) return; BUSY = true; if (manual || !LOADED) $('status').textContent = 'Đang tải dữ liệu Binance…';
+    card.gen = txt; if (host.children[idx] !== card.el) host.insertBefore(card.el, host.children[idx] || null); if (!card.edited) autosize(card.ta); });
+  FIRSTRENDER = false; $('count').textContent = shown.length + ' posts · last ~36h · all times UTC'; }
+async function refreshData(manual) { if (BUSY) return; BUSY = true; if (manual || !LOADED) $('status').textContent = 'Loading Binance data…';
   try { await loadAll(); await loadExtra(); LOADED = true;
-    $('status').textContent = 'Cập nhật lúc ' + vnHMS(NOW()) + ' (giờ VN)' + (FAILED.size ? ' · thiếu: ' + [...FAILED].join(', ') : '') + (FAKE != null ? ' · GIỜ GIẢ LẬP' : '');
-    renderFeed(); } catch (e) { $('status').textContent = (LOADED ? $('status').textContent + ' · ' : '') + 'Lỗi tải dữ liệu: ' + e.message + ' – sẽ thử lại'; }
+    $('status').textContent = 'Updated ' + utcHMS(NOW()) + ' UTC' + (FAILED.size ? ' · missing: ' + [...FAILED].join(', ') : '') + (FAKE != null ? ' · SIMULATED TIME' : '');
+    renderFeed(); } catch (e) { $('status').textContent = (LOADED ? $('status').textContent + ' · ' : '') + 'Data error: ' + e.message + ' (will retry)'; }
   BUSY = false; }
 const syncSeg = (id, v) => { for (const b of document.querySelectorAll('#' + id + ' button')) b.classList.toggle('on', b.dataset.v === v); };
-function syncAuto() { const b = $('autoBtn'); b.textContent = 'Tự làm mới: ' + (AUTO ? 'BẬT' : 'TẮT'); b.classList.toggle('on', AUTO); }
+function syncAuto() { const b = $('autoBtn'); b.textContent = 'Auto-refresh: ' + (AUTO ? 'ON' : 'OFF'); b.classList.toggle('on', AUTO); }
 window.addEventListener('DOMContentLoaded', () => {
-  $('langSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LANG = b.dataset.v === 'vi' ? 'vi' : 'en'; lsSet('bai_lang', LANG); syncSeg('langSeg', LANG); if (LOADED) renderFeed(); };
-  $('lenSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LEN = b.dataset.v === 'long' ? 'long' : 'short'; lsSet('bai_len2', LEN); syncSeg('lenSeg', LEN); if (LOADED) renderFeed(); };
+  $('lenSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LEN = b.dataset.v === 'long' ? 'long' : 'short'; lsSet('bai_len3', LEN); syncSeg('lenSeg', LEN); if (LOADED) renderFeed(); };
   $('autoBtn').onclick = () => { AUTO = !AUTO; lsSet('bai_auto', AUTO ? 'on' : 'off'); syncAuto(); if (AUTO) refreshData(false); };
   $('reBtn').onclick = () => refreshData(true);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AUTO) refreshData(false); });
   setInterval(() => { if (AUTO && document.visibilityState === 'visible') refreshData(false); }, 60000);
-  syncSeg('langSeg', LANG); syncSeg('lenSeg', LEN); syncAuto(); refreshData(true); });
+  syncSeg('lenSeg', LEN); syncAuto(); refreshData(true); });
 
 
 </script>
