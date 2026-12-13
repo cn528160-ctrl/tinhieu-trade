@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
 <link rel="icon" href="data:,">
-<meta name="page-version" content="bai-20261213-coin">
+<meta name="page-version" content="bai-20261213-tags">
 <title>Viết bài Binance Square · M15 Phiên Mỹ</title>
 <style>
 :root{--bg:#0b0e14;--card:#141922;--card2:#1b2130;--line:#252c3a;--text:#e9edf4;--mut:#8b94a7;--green:#16c784;--red:#f6465d;--accent:#3b82f6;--amber:#f0b90b}
@@ -569,11 +569,11 @@ function buildCards() { const host = el('cards'); let html = '';
       + '<div class="lbl"><span class="small" id="cnt_' + c + '">0 ký tự</span><button class="btn sec" id="reset_' + c + '" style="width:auto;margin:0;padding:6px 12px">Soạn lại</button></div>'
       + '<button class="btn" id="copy_' + c + '">Sao chép</button>'
       + (c === 'ALL' ? '' : '<canvas id="cv_' + c + '" width="1080" height="1080"></canvas><button class="btn sec" id="dl_' + c + '">Ảnh chart ' + base(c) + '</button>');
-    html += c === 'ALL' ? '<details class="card" id="card_ALL"><summary style="font-weight:700;cursor:pointer">' + name + ' (bấm để mở)</summary>' + inner + '</details>'
-      : '<div class="card" id="card_' + c + '"><div class="lbl" style="margin-top:0"><b>' + name + '</b></div>' + inner + '</div>'; }
+    html += c === 'ALL' ? '<details class="card" id="card_ALL"><summary style="font-weight:700;cursor:pointer">' + name + ' (bấm để mở)</summary>' + inner + '<div class="small tip" style="margin-top:8px">Square cho tối đa 3 $coin/bài – bài đã để 2, chừa 1 cho Thêm biểu đồ.</div>' + '</details>'
+      : '<div class="card" id="card_' + c + '"><div class="lbl" style="margin-top:0"><b>' + name + '</b></div>' + inner + '<div class="small tip" style="margin-top:8px">Square cho tối đa 3 $coin/bài – bài đã để 2, chừa 1 cho Thêm biểu đồ.</div>' + '</div>'; }
   host.innerHTML = html;
   for (const c of CARDS) {
-    el('txt_' + c).oninput = () => { editedC[c] = true; cntOf(c); };
+    el('txt_' + c).oninput = () => { const a = el('txt_' + c); if (countCash(a.value) > 2) { const p = a.selectionStart; a.value = guardCash(a.value); try { a.setSelectionRange(p, p); } catch (e) { } } editedC[c] = true; cntOf(c); };
     el('copy_' + c).onclick = () => copyCard(c);
     el('reset_' + c).onclick = () => refreshCard(c, true);
     el('upd_' + c).onclick = () => refreshCard(c, true);
@@ -592,6 +592,33 @@ window.addEventListener('DOMContentLoaded', () => {
   setInterval(() => { const am = autoMode(Date.now() / 1000); if (LOADED && am !== LAST_AUTO) { LAST_AUTO = am; setMode2(am, false); if (AUTO) refreshData(false); } }, 15000);
   for (const x of document.querySelectorAll('#hookSeg button')) x.classList.toggle('on', +x.dataset.v === ((Math.floor(sessionDayFor('evening') / DAY) % 3) + 3) % 3);
   syncLang(); syncLen(); syncAuto(); refreshData(true); });
+
+
+/* ================= Giới hạn $coin (Square tối đa 3, chừa 1 cho biểu đồ) + hashtag ================= */
+const CASH_RE = /\$([A-Z]{2,})/g;
+const countCash = t => (t.match(CASH_RE) || []).length;
+function guardCash(t) { let n = 0; return t.replace(CASH_RE, (m, c) => (++n > 2 ? c : m)); }
+const plainCash = t => t.replace(CASH_RE, '$1');
+function ensureCash(line, coin) { const re = new RegExp('\\$' + coin + '\\b'); if (re.test(line)) return line;
+  const w = new RegExp('\\b' + coin + '\\b'); if (w.test(line)) return line.replace(w, '$' + coin);
+  if (line.startsWith('❓ ')) return /[?？]$/.test(line) ? line.slice(0, -1) + ' ($' + coin + ')?' : line + ' ($' + coin + ')';
+  return '$' + coin + ' ' + line; }
+function hashLine(c) { return c === 'BTCUSDT' ? '#BTC #Bitcoin #CryptoTrading #BinanceSquare' : c === 'ETHUSDT' ? '#ETH #Ethereum #CryptoTrading #BinanceSquare' : '#BTC #ETH #Bitcoin #Ethereum #CryptoTrading #BinanceSquare'; }
+function capTags(txt, c) {
+  const L = plainCash(txt).split('\n');
+  const qi = L.findIndex(l => l.startsWith('❓'));
+  if (c !== 'ALL') { const coin = base(c); L[0] = ensureCash(L[0], coin); if (qi >= 0) L[qi] = ensureCash(L[qi], coin); else L.push('❓ $' + coin); }
+  else {
+    // $BTC một lần ở câu mở đầu, $ETH một lần ở câu hỏi
+    L[0] = ensureCash(L[0], 'BTC'); L[0] = L[0].replace(/\$ETH\b/g, 'ETH');
+    if (qi >= 0) { L[qi] = L[qi].replace(/\$BTC\b/g, 'BTC'); L[qi] = ensureCash(L[qi], 'ETH'); } else L.push('❓ $ETH');
+  }
+  let out = L.join('\n').replace(/\s+$/, '');
+  if (!out.includes(hashLine(c))) out += '\n\n' + hashLine(c);
+  return guardCash(out); }
+const cardTextRaw = cardText;
+cardText = c => capTags(cardTextRaw(c), c);
+cntOf = function (c) { const t = el('txt_' + c).value, n = countCash(t); el('cnt_' + c).textContent = t.length + ' ký tự · $coin: ' + n + '/3'; el('cnt_' + c).style.color = n > 3 ? 'var(--red)' : ''; };
 
 </script>
 </body>
