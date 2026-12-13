@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
 <link rel="icon" href="data:,">
-<meta name="page-version" content="bai-20261213-rich">
+<meta name="page-version" content="bai-20261213-coin">
 <title>Viết bài Binance Square · M15 Phiên Mỹ</title>
 <style>
 :root{--bg:#0b0e14;--card:#141922;--card2:#1b2130;--line:#252c3a;--text:#e9edf4;--mut:#8b94a7;--green:#16c784;--red:#f6465d;--accent:#3b82f6;--amber:#f0b90b}
@@ -17,6 +17,8 @@ h1{font-size:21px;margin:4px 0 2px}.sub,.small{color:var(--mut);font-size:13px}
 .seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:9px 6px;border-radius:10px}
 .seg button.on{background:#2a3346;color:var(--text)}
+.upd{border-color:var(--amber);color:var(--amber);font-size:14px}
+#autoBtn.on{border-color:var(--green);color:var(--green)}
 textarea{width:100%;min-height:420px;background:#0e121a;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:15px/1.5 -apple-system,Arial,sans-serif;resize:vertical;margin-top:10px}
 .btn{display:block;width:100%;border:0;border-radius:14px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:15px;margin-top:10px}
 .btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--line);padding:11px}
@@ -30,20 +32,11 @@ footer{margin-top:18px;color:var(--mut);font-size:12.5px;text-align:center}
 <body>
 <div class="wrap">
 <h1>Viết bài Binance Square</h1>
-<div class="sub" id="status">Đang tải…</div>
+<div class="lbl" style="margin-top:2px"><div class="sub" id="status">Đang tải…</div><button class="btn sec" id="autoBtn" style="width:auto;margin:0;padding:6px 10px;font-size:13px;white-space:nowrap">Tự làm mới: BẬT</button></div>
 <div class="card"><div class="lbl" style="margin:0 0 10px"><span class="small">Ngôn ngữ bài viết</span><div class="seg" id="langSeg" style="width:140px"><button data-v="en">EN</button><button data-v="vi">VI</button></div></div><div class="lbl" style="margin:0 0 10px"><span class="small">Độ dài bài</span><div class="seg" id="lenSeg" style="width:140px"><button data-v="short">Ngắn</button><button data-v="long">Dài</button></div></div><div class="seg" id="modeSeg"><button data-v="evening">Bài tối nay</button><button data-v="morning">Kết quả sáng nay</button></div><div class="small" id="modeNote" style="margin-top:8px"></div></div>
-<div class="card">
-  <div id="hookRow"><div class="small">Mẫu câu mở đầu (tự đổi theo ngày)</div><div class="seg" id="hookSeg" style="margin-top:6px"><button data-v="0">Mẫu 1</button><button data-v="1">Mẫu 2</button><button data-v="2">Mẫu 3</button></div></div>
-  <textarea id="txt" spellcheck="false"></textarea>
-  <div class="lbl"><span class="small" id="cnt">0 ký tự</span><button class="btn sec" id="resetBtn" style="width:auto;margin:0;padding:6px 12px">Soạn lại</button></div>
-  <button class="btn" id="copyBtn">Sao chép</button>
-</div>
-<div class="card">
-  <div class="lbl" style="margin-top:0"><b>Ảnh chart</b><div class="seg" id="coinSeg" style="width:150px"><button class="on" data-v="BTCUSDT">BTC</button><button data-v="ETHUSDT">ETH</button></div></div>
-  <canvas id="cv" width="1080" height="1080"></canvas>
-  <button class="btn sec" id="dlBtn">Tải ảnh PNG</button>
-  <button class="btn sec" id="reBtn">Làm mới dữ liệu</button>
-</div>
+<div class="card" id="hookRow"><div class="small">Mẫu câu mở đầu (tự đổi theo ngày)</div><div class="seg" id="hookSeg" style="margin-top:6px"><button data-v="0">Mẫu 1</button><button data-v="1">Mẫu 2</button><button data-v="2">Mẫu 3</button></div></div>
+<div id="cards"></div>
+<button class="btn sec" id="reBtn">Làm mới dữ liệu</button>
 <footer>Gắn $coin để nhận hoa hồng Write to Earn; tự đăng trên app Binance.</footer>
 </div>
 <div id="toast"></div>
@@ -177,7 +170,7 @@ function trendTxt(r) { const a = r.b1 === 1 ? 'tăng' : r.b1 === -1 ? 'giảm' :
   return 'H1 ' + a + ', H4 ' + b + (r.bias ? ' → cùng chiều ' + dirW(r.bias) : ' → chưa đồng thuận') + ' (ADX H1 ' + fN(r.adx, 0) + (r.adx >= 25 ? '' : ', dưới 25') + ')'; }
 function chopTxt(r) { return r.chop == null ? 'CHOP H4: chưa đủ dữ liệu' : 'CHOP H4 ' + fN(r.chop, 1) + ' → ' + (r.chopOk ? 'có xu hướng ✓' : 'đi ngang ✗ (trên ' + fN(CHOP_MAX, 1) + ')'); }
 function eveningPostVI(day, v) {
-  const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
+  const A = PC().map(s => analyze(s, day)), dt = vnDM(day + SESS);
   const hc = A.slice().sort((x, y) => Math.abs(y.chg24 || 0) - Math.abs(x.chg24 || 0))[0];
   const hooks = [
     hc.chg24 == null ? '🌙 Tối nay mình theo dõi ' + tag('BTCUSDT') + ' và ' + tag('ETHUSDT') + ' trong phiên Mỹ.' : '🌙 ' + tag(hc.sym) + ' ' + (hc.chg24 >= 0 ? 'tăng ' : 'giảm ') + fN(Math.abs(hc.chg24), 2) + '% trong 24h qua. Tối nay phiên Mỹ sẽ đi hướng nào?',
@@ -200,8 +193,8 @@ function eveningPostVI(day, v) {
   L.push('', '❓ ' + qs[v % 3], '', '(Không phải lời khuyên đầu tư)');
   return L.join('\n'); }
 function morningPostVI(day) {
-  const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
-  const L = ['☀️ Kết quả phiên Mỹ ' + dt + ' theo chiến lược M15 · Phiên Mỹ (' + tag('BTCUSDT') + ', ' + tag('ETHUSDT') + '):'];
+  const A = PC().map(s => analyze(s, day)), dt = vnDM(day + SESS);
+  const L = ['☀️ Kết quả phiên Mỹ ' + dt + ' theo chiến lược M15 · Phiên Mỹ (' + A.map(r => tag(r.sym)).join(', ') + '):'];
   for (const r of A) {
     L.push('', tag(r.sym) + ':');
     if (!r.rangeDone) { L.push('• Không đủ dữ liệu vùng 20:30–21:30.'); continue; }
@@ -229,7 +222,7 @@ function trendEN(r) { const w = d => d === 1 ? 'up' : d === -1 ? 'down' : 'flat'
   return 'H1 ' + w(r.b1) + ', H4 ' + w(r.b4) + (r.bias ? ' → aligned ' + w(r.bias) : ' → not aligned') + ' (H1 ADX ' + fL(r.adx, 0) + (r.adx >= 25 ? '' : ', below 25') + ')'; }
 function chopEN(r) { return r.chop == null ? 'H4 CHOP: not enough data' : 'H4 CHOP ' + fL(r.chop, 1) + ' → ' + (r.chopOk ? 'trending ✓' : 'ranging ✗ (above ' + fL(CHOP_MAX, 1) + ')'); }
 function eveningPostEN(day, v) {
-  const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
+  const A = PC().map(s => analyze(s, day)), dt = vnDM(day + SESS);
   const hc = A.slice().sort((x, y) => Math.abs(y.chg24 || 0) - Math.abs(x.chg24 || 0))[0];
   const hooks = [
     hc.chg24 == null ? '🌙 Watching ' + tag('BTCUSDT') + ' and ' + tag('ETHUSDT') + ' into the US session tonight.' : '🌙 ' + tag(hc.sym) + ' is ' + (hc.chg24 >= 0 ? 'up ' : 'down ') + fL(Math.abs(hc.chg24), 2) + '% over the last 24h. Which way does the US session break tonight?',
@@ -252,8 +245,8 @@ function eveningPostEN(day, v) {
   L.push('', '❓ ' + qs[v % 3], '', 'Not financial advice.');
   return L.join('\n'); }
 function morningPostEN(day) {
-  const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
-  const L = ['☀️ US session recap ' + dt + ', M15 US-session breakout setup (' + tag('BTCUSDT') + ', ' + tag('ETHUSDT') + '):'];
+  const A = PC().map(s => analyze(s, day)), dt = vnDM(day + SESS);
+  const L = ['☀️ US session recap ' + dt + ', M15 US-session breakout setup (' + A.map(r => tag(r.sym)).join(', ') + '):'];
   for (const r of A) {
     L.push('', tag(r.sym) + ':');
     if (!r.rangeDone) { L.push('• Not enough data for the 20:30–21:30 range.'); continue; }
@@ -309,18 +302,6 @@ async function copyTxt() { const t = $('txt').value; try { await navigator.clipb
 function downloadPng() { const cv = $('cv'); cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'chart-' + base(CHART_COIN) + '-' + vnYMD(CURDAY + SESS) + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Đã tạo ảnh PNG'); }, 'image/png'); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2500); }
 async function reload() { $('status').textContent = 'Đang tải nến Binance…'; try { await loadAll(); await loadExtra(); $('status').textContent = 'Cập nhật ' + vnHM(Date.now() / 1000) + ' (giờ VN) · dữ liệu Binance Futures công khai' + (FAILED.size ? ' · thiếu: ' + [...FAILED].join(', ') : ''); edited = { evening: false, morning: false }; setMode(MODE); } catch (e) { $('status').textContent = 'Lỗi tải dữ liệu: ' + e.message + ' – bấm Làm mới để thử lại'; } }
-window.addEventListener('DOMContentLoaded', () => {
-  MODE = autoMode(Date.now() / 1000);
-  $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
-  $('hookSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; HV = +b.dataset.v; for (const x of document.querySelectorAll('#hookSeg button')) x.classList.toggle('on', x === b); edited.evening = false; refreshText(true); };
-  $('txt').oninput = () => { edited[MODE] = true; countChars(); };
-  $('copyBtn').onclick = copyTxt; $('dlBtn').onclick = downloadPng; $('reBtn').onclick = reload;
-  $('coinSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; CHART_COIN = b.dataset.v; for (const x of document.querySelectorAll('#coinSeg button')) x.classList.toggle('on', x === b); drawChart($('cv'), CHART_COIN, sessionDayFor(MODE)); };
-  $('langSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LANG = b.dataset.v === 'vi' ? 'vi' : 'en'; try { localStorage.setItem('bai_lang', LANG); } catch (e2) { } syncLang(); edited = { evening: false, morning: false }; refreshText(true); drawChart($('cv'), CHART_COIN, sessionDayFor(MODE)); };
-  $('lenSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LEN = b.dataset.v === 'short' ? 'short' : 'long'; try { localStorage.setItem('bai_len', LEN); } catch (e2) { } syncLen(); edited = { evening: false, morning: false }; refreshText(true); };
-  $('resetBtn').onclick = () => { edited[MODE] = false; refreshText(true); };
-  for (const x of document.querySelectorAll('#hookSeg button')) x.classList.toggle('on', +x.dataset.v === ((Math.floor(sessionDayFor('evening') / DAY) % 3) + 3) % 3);
-  syncLang(); syncLen(); reload(); });
 function syncLen() { for (const b of document.querySelectorAll('#lenSeg button')) b.classList.toggle('on', b.dataset.v === LEN); }
 function syncLang() { for (const b of document.querySelectorAll('#langSeg button')) b.classList.toggle('on', b.dataset.v === LANG); }
 
@@ -433,7 +414,7 @@ function qAndEnd(txt) { const m = txt.match(/(❓[^\n]*)/); return m ? m[1] : ''
 const endLine = () => EN() ? 'Not financial advice.' : '(Không phải lời khuyên đầu tư)';
 function planLines(s, day, r) { return null; }
 function watchBlock(day, rs) { const w = watchLines(day, rs); if (!w.length) return []; return ['', EN() ? '👀 What I\'m watching:' : '👀 Điều mình đang theo dõi:', ...w.map(s => '• ' + s)]; }
-function longEvening(day, v) { const base0 = oldEveningPost(day, v), A = COINS.map(s => analyze(s, day)), e = EN();
+function longEvening(day, v) { const base0 = oldEveningPost(day, v), A = PC().map(s => analyze(s, day)), e = EN();
   const body = stripPost(base0).split('\n'); const L = [body[0], '', e ? '📊 Market snapshot (Binance Futures):' : '📊 Tổng quan thị trường (Binance Futures):', ...A.map(snapLine)];
   const lv = A.map(levelLine).filter(Boolean); if (lv.length) L.push('', e ? '📍 Key levels (low–high):' : '📍 Vùng giá quan trọng (đáy–đỉnh):', ...lv);
   const pos = A.map(r => [r, posLines(r)]).filter(a => a[1].length); if (pos.length) { L.push('', e ? '⚖️ Positioning:' : '⚖️ Vị thế:'); for (const [r, pl] of pos) L.push(tag(r.sym), ...pl); }
@@ -441,7 +422,7 @@ function longEvening(day, v) { const base0 = oldEveningPost(day, v), A = COINS.m
   L.push(...watchBlock(day, A)); L.push('', qAndEnd(base0), '', endLine()); return L.join('\n'); }
 function fitShort(txt, extras) { // extras: các câu bổ sung theo thứ tự ưu tiên nếu bài quá ngắn
   let t = txt; for (const x of extras) { if (t.length >= 600) break; t = t.replace('\n\n❓', '\n' + x + '\n\n❓'); if (!t.includes(x)) t = t.replace('\n\n' + endLine(), '\n' + x + '\n\n' + endLine()); } return t; }
-function shortEvening(day, v) { const base0 = oldEveningPost(day, v), A = COINS.map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
+function shortEvening(day, v) { const base0 = oldEveningPost(day, v), A = PC().map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
   const w = watchLines(day, A); const L = [body[0], '', ...A.map(keysShort)];
   const plans = A.map(r => { const sc = body.find((l, i) => false); return null; });
   for (const r of A) { const idx = body.findIndex(l => l.startsWith(tag(r.sym) + ' · ')); if (idx >= 0) { const sc = body.slice(idx, idx + 6).find(l => /^• (Kịch bản|Scenario):/.test(l)); if (sc) L.push(tag(r.sym) + ' ' + (e ? 'plan' : 'kịch bản') + sc.replace(/^• (Kịch bản|Scenario)/, '')); } }
@@ -460,14 +441,14 @@ function overnightLines(day, A, short) { const e = EN(), L = [];
         L.push('  ' + (e ? 'Hypothetical: the blocked ' : 'Giả định: cú phá ') + (h.d === 1 ? (e ? 'upside breakout, entered at ' : 'lên bị chặn, nếu vào ở ') : (e ? 'downside breakout, entered at ' : 'xuống bị chặn, nếu vào ở ')) + fP(h.e) + (e ? ', would be ' : ', tới 01:45 sẽ ') + pctL(h.move) + (e ? ' by 01:45 (before fees) → ' : ' (chưa trừ phí) → ') + res + '.'); }
       else if (!short) L.push('  ' + (e ? 'No breakout to evaluate, so staying out neither saved nor missed a breakout trade.' : 'Không có cú phá vùng để đánh giá, nên việc đứng ngoài không bỏ lỡ cũng không tránh được lệnh phá vùng nào.')); } }
   return L; }
-function longMorning(day) { const base0 = oldMorningPost(day), A = COINS.map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
+function longMorning(day) { const base0 = oldMorningPost(day), A = PC().map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
   const L = [body[0], '', e ? '📊 Market snapshot now (Binance Futures):' : '📊 Tổng quan thị trường hiện tại (Binance Futures):', ...A.map(snapLine)];
   const lv = A.map(levelLine).filter(Boolean); if (lv.length) L.push('', e ? '📍 Key levels (low–high):' : '📍 Vùng giá quan trọng (đáy–đỉnh):', ...lv);
   const pos = A.map(r => [r, posLines(r)]).filter(a => a[1].length); if (pos.length) { L.push('', e ? '⚖️ Positioning:' : '⚖️ Vị thế:'); for (const [r, pl] of pos) L.push(tag(r.sym), ...pl); }
   L.push('', e ? '🌙 Overnight move (session open 20:30 VN → now):' : '🌙 Diễn biến qua đêm (mở phiên 20:30 VN → hiện tại):', ...overnightLines(day, A, false));
   L.push('', e ? '🤖 Bot recap:' : '🤖 Tổng kết của bot:', ...body.slice(1));
   L.push(...watchBlock(day, A)); L.push('', qAndEnd(base0), '', endLine()); return L.join('\n'); }
-function shortMorning(day) { const base0 = oldMorningPost(day), A = COINS.map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
+function shortMorning(day) { const base0 = oldMorningPost(day), A = PC().map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
   const L = [body[0], ''];
   for (const r of A) { const idx = body.findIndex(l => l === tag(r.sym) + ':'); const res = idx >= 0 ? body.slice(idx + 1, idx + 5).filter(l => l.startsWith('•') && !/Vùng:|Range:/.test(l)) : [e ? '• Not enough data for the range.' : '• Không đủ dữ liệu vùng.'];
     const k = keysShort(r), x = EXTRA[r.sym] || {}, yk = x.yH != null ? ' · ' + (e ? 'yday ' : 'hqua ') + fP(x.yL) + '–' + fP(x.yH) : '';
@@ -485,6 +466,132 @@ function overnightShort(day, A) { const e = EN(), L = [];
       s += e ? '; hypothetical blocked ' + (h.d === 1 ? 'long' : 'short') + ' by 01:45 ' + pctL(h.move) + ' → ' + res : '; giả định lệnh theo cú phá bị chặn, tới 01:45 ' + pctL(h.move) + ' → ' + res; } }
     L.push('• ' + s); }
   return L; }
+
+
+/* ================= Bài riêng từng coin + tự làm mới ================= */
+let SCOPE = null;            // coin đang soạn bài riêng; null = bài gộp
+const PC = () => SCOPE ? [SCOPE] : COINS;
+let HVP = { BTCUSDT: null, ETHUSDT: null };
+const coinIdx = s => s === 'ETHUSDT' ? 1 : 0;
+function hvFor(s, day) { const h = HVP[s]; return h == null ? (((Math.floor(day / DAY) + coinIdx(s)) % 3) + 3) % 3 : h; }
+
+/* hooks & câu hỏi riêng cho từng coin */
+function coinHookEvening(s, day, v) { const r = analyze(s, day), x = EXTRA[s] || {}, e = EN(), t = tag(s), c = x.chg != null ? x.chg : r.chg24, ci = coinIdx(s), k = (v + ci) % 3;
+  const up = c != null && c >= 0, ab = c != null ? Math.abs(c) : null;
+  const H = e ? [
+    [c == null ? '🌙 Watching ' + t + ' into the US session tonight.' : '🌙 ' + t + ' is ' + (up ? 'up ' : 'down ') + fL(ab, 2) + '% over the last 24h. Which way does the US session take it tonight?',
+     '📊 ' + t + ' H4 CHOP is ' + fL(r.chop, 1) + '. My "trending" cutoff is ' + fL(CHOP_MAX, 1) + ' or lower.',
+     r.rangeDone ? '🎯 ' + t + ' opening range (20:30–21:30 VN) is set: ' + fP(r.L) + '–' + fP(r.H) + '.' : '⏳ ' + t + ' US opening range (20:30–21:30 VN) ' + (r.nr > 0 ? 'is forming' : 'is about to be measured') + '. I wait for an M15 close outside it.'],
+    [c == null ? '🌙 ' + t + ' check before the US open tonight.' : '🌙 ' + (up ? 'Up ' : 'Down ') + fL(ab, 2) + '% in 24h, ' + t + ' heads into the US session. Breakout or fake-out?',
+     '📊 CHOP check for ' + t + ': H4 CHOP ' + fL(r.chop, 1) + ' vs my ' + fL(CHOP_MAX, 1) + ' cutoff for a trending market.',
+     r.rangeDone ? '🎯 The first hour set ' + t + ' range at ' + fP(r.L) + '–' + fP(r.H) + '. Now I wait for the close outside.' : '⏳ Waiting on the 20:30–21:30 VN range for ' + t + '. No range, no trade yet.']
+  ] : [
+    [c == null ? '🌙 Tối nay mình theo dõi ' + t + ' trong phiên Mỹ.' : '🌙 ' + t + ' ' + (up ? 'tăng ' : 'giảm ') + fN(ab, 2) + '% trong 24h qua. Tối nay phiên Mỹ sẽ đưa giá đi hướng nào?',
+     '📊 ' + t + ' CHOP H4 ' + fN(r.chop, 1) + '. Ngưỡng để mình xem là "có xu hướng": ≤ ' + fN(CHOP_MAX, 1) + '.',
+     r.rangeDone ? '🎯 Vùng 20:30–21:30 của ' + t + ' đã hình thành: ' + fP(r.L) + '–' + fP(r.H) + '.' : '⏳ Vùng giá đầu phiên Mỹ (20:30–21:30 giờ VN) của ' + t + ' ' + (r.nr > 0 ? 'đang hình thành' : 'sắp được đo') + '. Mình chờ nến M15 đóng phá vùng.'],
+    [c == null ? '🌙 Xem nhanh ' + t + ' trước phiên Mỹ tối nay.' : '🌙 ' + (up ? 'Tăng ' : 'Giảm ') + fN(ab, 2) + '% trong 24h, ' + t + ' bước vào phiên Mỹ. Phá vùng thật hay phá giả?',
+     '📊 Kiểm tra CHOP của ' + t + ': CHOP H4 ' + fN(r.chop, 1) + ', ngưỡng thị trường có xu hướng của mình là ' + fN(CHOP_MAX, 1) + '.',
+     r.rangeDone ? '🎯 Giờ đầu phiên đã tạo vùng ' + t + ' ở ' + fP(r.L) + '–' + fP(r.H) + '. Giờ mình chờ nến đóng ngoài vùng.' : '⏳ Đang chờ vùng 20:30–21:30 VN của ' + t + '. Chưa có vùng thì chưa có lệnh.']
+  ];
+  return H[ci][k]; }
+function coinQEvening(s, day, v) { const t = tag(s), ci = coinIdx(s), k = (v + ci) % 3, e = EN();
+  const Q = e ? [['Which way do you think ' + t + ' breaks tonight?', 'Would you trade a ' + t + ' breakout tonight, or wait for a retest?', 'Do you wait for a confirmed breakout on ' + t + ' before entering?'],
+    ['Is ' + t + ' setting up for a clean move tonight, or more chop?', 'What level are you watching on ' + t + ' into the US open?', 'Long, short or stay out on ' + t + ' tonight? What\'s your call?']]
+    : [['Bạn nghĩ tối nay ' + t + ' sẽ phá vùng theo hướng nào?', 'Bạn sẽ vào lệnh khi ' + t + ' phá vùng tối nay, hay chờ giá quay lại kiểm tra?', 'Bạn có chờ ' + t + ' xác nhận phá vùng rồi mới vào lệnh không?'],
+    [t + ' tối nay sẽ có nhịp rõ ràng hay tiếp tục đi ngang?', 'Bạn đang theo dõi mức giá nào của ' + t + ' trước phiên Mỹ?', 'Long, Short hay đứng ngoài với ' + t + ' tối nay? Bạn chọn gì?']];
+  return '❓ ' + Q[ci][k]; }
+function coinHookMorning(s, day) { const r = analyze(s, day), dt = vnDM(day + SESS), t = tag(s), ci = coinIdx(s), e = EN();
+  const out = !r.sig, mv = r.move;
+  if (e) return ci === 0
+    ? '☀️ ' + t + ' US session recap ' + dt + ': ' + (r.sig && r.trade ? (mv >= 0 ? 'the bot\'s trade closed ' + pctL(mv) + '.' : 'the bot\'s trade lost ' + fL(Math.abs(mv), 2) + '%.') : out ? 'the bot stayed out.' : 'no trade taken.')
+    : '☀️ How did ' + t + ' do in the ' + dt + ' US session? ' + (r.sig && r.trade ? 'Here is the bot\'s result, wins or losses.' : 'My bot sat on its hands. Here\'s why.');
+  return ci === 0
+    ? '☀️ Kết quả phiên Mỹ ' + dt + ' của ' + t + ': ' + (r.sig && r.trade ? (mv >= 0 ? 'lệnh của bot lãi ' + pctL(mv) + '.' : 'lệnh của bot lỗ ' + fN(Math.abs(mv), 2) + '%.') : 'bot đứng ngoài.')
+    : '☀️ ' + t + ' đã đi thế nào trong phiên Mỹ ' + dt + '? ' + (r.sig && r.trade ? 'Đây là kết quả của bot, lãi hay lỗ đều nói rõ.' : 'Bot của mình đứng ngoài. Đây là lý do.'); }
+function coinQMorning(s, day) { const t = tag(s), ci = coinIdx(s), k = ((Math.floor(day / DAY) % 2) + 2) % 2, e = EN();
+  const Q = e ? [['What breakout are you watching for on ' + t + ' in tonight\'s US session?', 'Would you have taken the ' + t + ' setup last night?'],
+    ['Do you agree with sitting out on ' + t + ' when the market is choppy?', 'What is your plan for ' + t + ' tonight?']]
+    : [['Tối nay bạn chờ cú phá vùng nào của ' + t + ' trong phiên Mỹ?', 'Nếu là bạn, bạn có vào lệnh ' + t + ' tối qua không?'],
+    ['Bạn có đồng ý đứng ngoài ' + t + ' khi thị trường đi ngang không?', 'Kế hoạch của bạn với ' + t + ' tối nay là gì?']];
+  return '❓ ' + Q[ci][k]; }
+
+function replaceEnds(txt, hook, q) { const L = txt.split('\n'); if (hook) L[0] = hook; const i = L.findIndex(l => l.startsWith('❓')); if (i >= 0 && q) L[i] = q; return L.join('\n'); }
+function coinPost(s, mode, day) { SCOPE = s; let txt;
+  try { if (mode === 'evening') { const v = hvFor(s, day); txt = eveningPost(day, v); txt = replaceEnds(txt, coinHookEvening(s, day, v), coinQEvening(s, day, v)); }
+    else { txt = morningPost(day); txt = replaceEnds(txt, coinHookMorning(s, day), coinQMorning(s, day)); } }
+  finally { SCOPE = null; }
+  return txt; }
+
+function padCoinShort(s, mode, day, txt) { if (LEN !== 'short' || txt.length >= 600) return txt; const r = analyze(s, day), x = EXTRA[s] || {}, e = EN(), t = tag(s), ex = [];
+  const lv = levelLine(r); if (lv && !txt.includes(lv) && x.yH == null) ex.push('📍 ' + (e ? 'Key levels (low–high): ' : 'Vùng giá quan trọng (đáy–đỉnh): ') + lv.replace(t + ' · ', ''));
+  ex.push('📈 ' + (e ? 'Trend: ' : 'Xu hướng: ') + (e ? trendEN(r) : trendTxt(r)).replace(/ [✓✗]/g, ''));
+  if (x.wH != null && !txt.includes(fP(x.wH))) ex.push('🗓 ' + t + (e ? ' this week: ' : ' tuần này: ') + fP(x.wL) + '–' + fP(x.wH));
+  if (mode === 'evening') ex.push('🕘 ' + (e ? 'Range 20:30–21:30 VN: ' : 'Vùng 20:30–21:30 VN: ') + (r.rangeDone ? fP(r.L) + '–' + fP(r.H) : e ? 'forming, wait for 21:30' : 'đang hình thành, chờ 21:30'));
+  return fitShort(txt, ex); }
+
+/* ---- Giao diện: thẻ cho từng bài ---- */
+const CARDS = ['BTCUSDT', 'ETHUSDT', 'ALL'];
+const editedC = { BTCUSDT: false, ETHUSDT: false, ALL: false }, pendingC = { BTCUSDT: false, ETHUSDT: false, ALL: false };
+const el = id => document.getElementById(id);
+function cardText(c) { const day = sessionDayFor(MODE); CURDAY = day; if (c === 'ALL') { const v = HV == null ? ((Math.floor(day / DAY) % 3) + 3) % 3 : HV; return MODE === 'evening' ? eveningPost(day, v) : morningPost(day); } return padCoinShort(c, MODE, day, coinPost(c, MODE, day)); }
+function cntOf(c) { el('cnt_' + c).textContent = el('txt_' + c).value.length + ' ký tự'; }
+function refreshCard(c, force) { if (editedC[c] && !force) { pendingC[c] = true; el('upd_' + c).style.display = ''; return; } el('txt_' + c).value = cardText(c); editedC[c] = false; pendingC[c] = false; el('upd_' + c).style.display = 'none'; cntOf(c); }
+function refreshAll(force) { for (const c of CARDS) refreshCard(c, force); drawAllCharts(); }
+function drawAllCharts() { const day = sessionDayFor(MODE); CURDAY = day; for (const s of COINS) drawChart(el('cv_' + s), s, day); }
+function syncModeUI() { for (const b of document.querySelectorAll('#modeSeg button')) b.classList.toggle('on', b.dataset.v === MODE);
+  const day = sessionDayFor(MODE);
+  el('modeNote').textContent = MODE === 'evening' ? 'Bài chuẩn bị cho phiên tối ' + vnDM(day + SESS) + ' (20:30 VN).' : 'Tổng kết phiên tối ' + vnDM(day + SESS) + ' (20:30 VN) đến 01:45 sáng hôm sau.';
+  el('hookRow').style.display = MODE === 'evening' ? '' : 'none'; }
+function setMode2(m, force) { MODE = m; syncModeUI(); for (const c of CARDS) refreshCard(c, !!force); drawAllCharts(); }
+async function copyCard(c) { const a = el('txt_' + c), t = a.value; try { await navigator.clipboard.writeText(t); toast('Đã sao chép bài'); } catch (e) { a.focus(); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { } toast(ok ? 'Đã sao chép bài' : 'Không tự chép được – hãy chọn và sao chép thủ công'); } }
+function dlCard(s) { el('cv_' + s).toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'chart-' + base(s) + '-' + vnYMD(CURDAY + SESS) + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Đã tạo ảnh PNG'); }, 'image/png'); }
+
+/* ---- Tự làm mới ---- */
+let AUTO = (() => { try { return localStorage.getItem('bai_auto') !== 'off'; } catch (e) { return true; } })();
+let LAST_AUTO = null, BUSY = false, LOADED = false;
+autoMode = function (now) { const x = (now + 7 * 3600) - Math.floor((now + 7 * 3600) / DAY) * DAY; return (x >= 18 * 3600 || x < 1.75 * 3600) ? 'evening' : 'morning'; };
+const hms = t => iso(t).slice(11, 19);
+function syncAuto() { const b = el('autoBtn'); b.textContent = 'Tự làm mới: ' + (AUTO ? 'BẬT' : 'TẮT'); b.classList.toggle('on', AUTO); }
+async function refreshData(manual) {
+  if (BUSY) return; BUSY = true;
+  if (manual || !LOADED) el('status').textContent = 'Đang tải dữ liệu Binance…';
+  try { await loadAll(); await loadExtra();
+    el('status').textContent = 'Cập nhật lúc ' + hms(Date.now() / 1000) + ' (giờ VN) · dữ liệu Binance Futures công khai' + (FAILED.size ? ' · thiếu: ' + [...FAILED].join(', ') : '');
+    const am = autoMode(Date.now() / 1000);
+    if (!LOADED) { MODE = am; LAST_AUTO = am; LOADED = true; syncModeUI(); for (const c of CARDS) refreshCard(c, true); drawAllCharts(); }
+    else { if (am !== LAST_AUTO) { LAST_AUTO = am; MODE = am; syncModeUI(); } for (const c of CARDS) refreshCard(c, false); drawAllCharts(); }
+  } catch (e) { el('status').textContent = (LOADED ? el('status').textContent + ' · ' : '') + 'Lỗi tải dữ liệu: ' + e.message + ' – sẽ thử lại'; }
+  BUSY = false; }
+function buildCards() { const host = el('cards'); let html = '';
+  for (const c of CARDS) { const name = c === 'ALL' ? 'Gộp 2 coin ($BTC + $ETH)' : 'Bài ' + tag(c);
+    const inner = '<textarea id="txt_' + c + '" spellcheck="false"></textarea>'
+      + '<button class="btn sec upd" id="upd_' + c + '" style="display:none">Có số liệu mới – bấm để cập nhật bài</button>'
+      + '<div class="lbl"><span class="small" id="cnt_' + c + '">0 ký tự</span><button class="btn sec" id="reset_' + c + '" style="width:auto;margin:0;padding:6px 12px">Soạn lại</button></div>'
+      + '<button class="btn" id="copy_' + c + '">Sao chép</button>'
+      + (c === 'ALL' ? '' : '<canvas id="cv_' + c + '" width="1080" height="1080"></canvas><button class="btn sec" id="dl_' + c + '">Ảnh chart ' + base(c) + '</button>');
+    html += c === 'ALL' ? '<details class="card" id="card_ALL"><summary style="font-weight:700;cursor:pointer">' + name + ' (bấm để mở)</summary>' + inner + '</details>'
+      : '<div class="card" id="card_' + c + '"><div class="lbl" style="margin-top:0"><b>' + name + '</b></div>' + inner + '</div>'; }
+  host.innerHTML = html;
+  for (const c of CARDS) {
+    el('txt_' + c).oninput = () => { editedC[c] = true; cntOf(c); };
+    el('copy_' + c).onclick = () => copyCard(c);
+    el('reset_' + c).onclick = () => refreshCard(c, true);
+    el('upd_' + c).onclick = () => refreshCard(c, true);
+    if (c !== 'ALL') el('dl_' + c).onclick = () => dlCard(c); } }
+
+window.addEventListener('DOMContentLoaded', () => {
+  buildCards();
+  el('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) setMode2(b.dataset.v, false); };
+  el('langSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LANG = b.dataset.v === 'vi' ? 'vi' : 'en'; try { localStorage.setItem('bai_lang', LANG); } catch (e2) { } syncLang(); refreshAll(true); };
+  el('lenSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LEN = b.dataset.v === 'short' ? 'short' : 'long'; try { localStorage.setItem('bai_len', LEN); } catch (e2) { } syncLen(); refreshAll(true); };
+  el('hookSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = +b.dataset.v; HV = v; HVP = { BTCUSDT: v, ETHUSDT: (v + 1) % 3 }; for (const x of document.querySelectorAll('#hookSeg button')) x.classList.toggle('on', x === b); refreshCard('BTCUSDT', true); refreshCard('ETHUSDT', true); refreshCard('ALL', true); };
+  el('autoBtn').onclick = () => { AUTO = !AUTO; try { localStorage.setItem('bai_auto', AUTO ? 'on' : 'off'); } catch (e) { } syncAuto(); if (AUTO) refreshData(false); };
+  el('reBtn').onclick = () => refreshData(true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && AUTO) refreshData(false); });
+  setInterval(() => { if (AUTO && document.visibilityState === 'visible') refreshData(false); else if (AUTO) { /* tab ẩn: bỏ qua, làm mới khi hiện lại */ } }, 60000);
+  setInterval(() => { const am = autoMode(Date.now() / 1000); if (LOADED && am !== LAST_AUTO) { LAST_AUTO = am; setMode2(am, false); if (AUTO) refreshData(false); } }, 15000);
+  for (const x of document.querySelectorAll('#hookSeg button')) x.classList.toggle('on', +x.dataset.v === ((Math.floor(sessionDayFor('evening') / DAY) % 3) + 3) % 3);
+  syncLang(); syncLen(); syncAuto(); refreshData(true); });
 
 </script>
 </body>
