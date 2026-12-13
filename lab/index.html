@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Phòng thí nghiệm AI</title>
+<style>
+:root{--bg:#0b0e14;--card:#141922;--card2:#1b2130;--line:#252c3a;--text:#e9edf4;--mut:#8b94a7;--green:#16c784;--red:#f6465d;--amber:#f0b90b;--accent:#3b82f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%;overflow-x:hidden;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{padding:calc(12px + env(safe-area-inset-top)) 14px 8px}
+h1{margin:0;font-size:19px}
+.sub{color:var(--mut);font-size:12px;margin-top:2px}
+.warn{margin:8px 14px 0;background:#2a2410;border:1px solid #5a4a12;color:var(--amber);border-radius:10px;padding:8px 10px;font-size:12px}
+.seg{display:flex;gap:6px;margin:10px 14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:8px 2px;border-radius:9px;font-size:13px;font-weight:600}
+.seg button.on{background:var(--accent);color:#fff}
+.wrap{padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.cards .card{margin:0;padding:10px 8px;text-align:center}
+.big{font-size:20px;font-weight:700}.lbl{font-size:11px;color:var(--mut);line-height:1.25}
+.g{color:var(--green)}.r{color:var(--red)}.a{color:var(--amber)}.m{color:var(--mut)}
+.row{display:grid;grid-template-columns:24px 1fr 62px;gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .nm{font-size:13px;font-weight:600;word-break:break-word}
+.row .s2{font-size:11px;color:var(--mut);margin-top:2px}
+.row .v{text-align:right;font-weight:700;font-size:15px}
+.row .v small{display:block;font-weight:400;font-size:10px;color:var(--mut)}
+.rk{color:var(--mut);font-size:12px;text-align:center}
+.chip{display:inline-block;font-size:10px;font-weight:700;border-radius:20px;padding:1px 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.chip.ok{background:#0f3b2c;color:var(--green)}.chip.fake{background:#3a1820;color:var(--red)}.chip.bot{background:#14284d;color:#7db1ff}
+.tab{display:none}.tab.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#10141c;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px 2px 8px;font-size:11px;font-weight:600}
+nav button span{display:block;font-size:19px;line-height:1.1}
+nav button.on{color:var(--accent)}
+canvas{width:100%;height:260px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips label{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:4px 9px;color:var(--mut);display:flex;align-items:center;gap:5px;background:var(--card2)}
+.chips label.on{color:var(--text)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+select{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;font-size:11px;text-align:center}
+.kv div{background:var(--card2);border-radius:8px;padding:6px 2px}.kv b{display:block;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:var(--mut);font-weight:600;text-align:left;padding:6px 3px;border-bottom:1px solid var(--line)}
+td{padding:6px 3px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right}
+ul{margin:6px 0 0 18px;padding:0;font-size:13px}
+.small{font-size:11px;color:var(--mut);margin-top:8px;line-height:1.4}
+.empty{text-align:center;padding:18px 8px}
+button.more{width:100%;margin-top:8px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px}
+</style></head><body>
+<header><h1>🧪 Phòng thí nghiệm AI</h1><div class="sub" id="hsub">Đang tải…</div></header>
+<div class="warn">Chỉ là giả lập, không phải lời khuyên. Kết quả quá khứ không đảm bảo tương lai.</div>
+<div class="seg" id="per"><button data-p="m1" class="on">1 tháng</button><button data-p="m4">4 tháng thi</button><button data-p="m12">12 tháng</button></div>
+
+<div class="wrap">
+<section class="tab on" id="t1">
+ <div class="cards" id="ov"></div>
+ <div class="card" id="pernote" style="font-size:12px;color:var(--mut)"></div>
+ <div class="card" id="rank"></div>
+ <div class="small" id="legend"></div>
+</section>
+<section class="tab" id="t2">
+ <div class="card"><canvas id="cv"></canvas><div class="small" id="cvnote"></div><div class="chips" id="chips"></div></div>
+</section>
+<section class="tab" id="t3">
+ <div class="card"><select id="sel"></select></div>
+ <div id="det"></div>
+</section>
+<section class="tab" id="t4"><div id="fwd"></div></section>
+</div>
+<nav id="nav"><button data-t="t1" class="on"><span>🏆</span>Bảng xếp hạng</button><button data-t="t2"><span>📈</span>Biểu đồ</button><button data-t="t3"><span>🔍</span>Chi tiết</button><button data-t="t4"><span>🧾</span>Theo dõi giả lập</button></nav>
+
+<script>
+var D=null,P='m1',TAB='t1',SELID=null,SHOW={},MORE=false;
+var PK={m1:'m1',m4:'oos',m12:'m12'};
+var PN={m1:'1 tháng gần nhất (13/11–12/12/2026)',m4:'4 tháng thi (13/08–12/12/2026)',m12:'12 tháng (12/12/2025–12/12/2026)'};
+var COL=['#f0b90b','#3b82f6','#16c784','#f6465d','#c084fc','#22d3ee','#fb923c','#a3e635','#f472b6','#94a3b8'];
+function $(i){return document.getElementById(i)}
+function f2(x){return (+x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function money(x){return '$'+f2(x)}
+function cls(x){return x>100?'g':(x<100?'r':'')}
+function vn(t){var s=new Date((t+25200)*1000).toISOString();return s.slice(8,10)+'/'+s.slice(5,7)+' '+s.slice(11,16)}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function chip(s){if(s.kind==='baseline')return '<span class="chip bot">Bot hiện tại</span>';return s.pass?'<span class="chip ok">Đạt</span>':'<span class="chip fake">Ảo (chỉ đẹp lúc học)</span>'}
+function byId(id){return D.strategies.filter(function(s){return s.id===id})[0]}
+
+function renderRank(){
+ var o=D.overfit,b=byId('baseline');
+ $('ov').innerHTML='<div class="card"><div class="big a">'+o.profitable_is.toLocaleString('en-US')+'</div><div class="lbl">phương án lãi lúc học (trong '+D.candidates.toLocaleString('en-US')+')</div></div>'+
+  '<div class="card"><div class="big r">'+o.pct+'%</div><div class="lbl">vẫn còn lãi ở 4 tháng thi ('+o.still_profitable_oos.toLocaleString('en-US')+')</div></div>'+
+  '<div class="card"><div class="big r">0/100</div><div class="lbl">top 100 hơn được bot ở 4 tháng thi</div></div>';
+ var note=P==='m1'?'Đang xem <b>1 tháng gần nhất</b> (13/11–12/12/2026), mỗi chiến lược bắt đầu từ $100. Tháng này nằm trong 4 tháng thi. Bot hiện tại: '+money(b.m1.end)+', '+b.m1.trades+' lệnh.':
+  P==='m4'?'Đang xem <b>4 tháng thi</b> (13/08–12/12/2026) — dữ liệu AI chưa từng thấy lúc chọn. Bot: '+money(b.oos.end)+', '+b.oos.trades+' lệnh.':
+  'Đang xem <b>12 tháng</b>. Lưu ý: 8 tháng đầu là giai đoạn AI đã học để chọn nên kết quả bị thiên vị (đẹp giả). Bot: '+money(b.m12.end)+'.';
+ $('pernote').innerHTML=note;
+ var k=PK[P],L=D.strategies.slice().sort(function(a,c){return c[k].end-a[k].end});
+ var h='';
+ L.forEach(function(s){
+  var r=s[k];
+  h+='<div class="row" data-id="'+s.id+'" style="cursor:pointer;'+(s.kind==='baseline'?'background:#101a2e;border-radius:8px;':'')+'"><div class="rk">'+(s.kind==='baseline'?'🤖':'#'+s.rank)+'</div>'+
+   '<div><div class="nm">'+esc(s.name.replace(/^#\d+ /,''))+' '+chip(s)+'</div><div class="s2">'+r.trades+' lệnh · thắng '+r.win+'% · sụt '+r.dd+'% · '+r.tpd+' lệnh/ngày</div><div class="s2">Học 8 tháng '+money(s.is.end)+' → Thi 4 tháng '+money(s.oos.end)+'</div></div>'+
+   '<div class="v '+cls(r.end)+'">'+money(r.end)+'<small>từ $100</small></div></div>';
+ });
+ $('rank').innerHTML=h;
+ $('legend').innerHTML='<b>Đạt</b> = kết quả 4 tháng thi hơn bot ('+money(D.baseline_oos)+') và có ≥30 lệnh. Còn lại gắn nhãn <b>Ảo (chỉ đẹp lúc học)</b>. Xếp theo kết quả của kỳ đang chọn; số # là thứ hạng lúc học. Sizing: Full $50 x20, tối đa 1 lệnh, phí 0.05% + trượt giá 0.02% mỗi chiều, có funding.';
+}
+
+function seriesFor(s){
+ var tr=s.trades[P],pts=[[0,100]];
+ tr.forEach(function(t){pts.push([t[1],t[5]])});
+ return pts;
+}
+function renderChips(){
+ var h='';D.strategies.forEach(function(s,i){var on=SHOW[s.id];h+='<label class="'+(on?'on':'')+'" data-id="'+s.id+'"><span class="dot" style="background:'+(on?COL[i%COL.length]:'#444')+'"></span>'+(s.kind==='baseline'?'Bot':'#'+s.rank)+'</label>'});
+ $('chips').innerHTML=h;
+}
+function renderChart(){
+ var cv=$('cv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;
+ if(!W)return;cv.width=W*dpr;cv.height=Hh*dpr;var c=cv.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,W,Hh);
+ var R=D.ranges,t0,t1;
+ if(P==='m1'){t0=R.m1_start;t1=R.m1_start+30*86400}else if(P==='m4'){t0=R.split;t1=R.split+122*86400}else{t0=R.split-243*86400;t1=R.split+122*86400}
+ var S=D.strategies.filter(function(s){return SHOW[s.id]}),ymax=120,ymin=60;
+ var all=S.map(function(s){return seriesFor(s)});
+ all.forEach(function(p){p.forEach(function(q){ymax=Math.max(ymax,q[1]);ymin=Math.min(ymin,q[1])})});
+ ymax=Math.ceil(ymax*1.05/10)*10;ymin=Math.max(0,Math.floor(ymin*0.95/10)*10);if(ymin>90)ymin=90;
+ var L=44,B=22,T=8,Rr=8,pw=W-L-Rr,ph=Hh-B-T;
+ var X=function(t){return L+(t-t0)/(t1-t0)*pw},Y=function(v){return T+(1-(v-ymin)/(ymax-ymin))*ph};
+ c.font='10px -apple-system,sans-serif';c.fillStyle='#8b94a7';c.strokeStyle='#252c3a';c.lineWidth=1;
+ for(var i=0;i<=4;i++){var v=ymin+(ymax-ymin)*i/4,y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(W-Rr,y);c.stroke();c.textAlign='right';c.fillText('$'+Math.round(v),L-4,y+3)}
+ c.strokeStyle='#4b5563';c.setLineDash([4,3]);var y100=Y(100);c.beginPath();c.moveTo(L,y100);c.lineTo(W-Rr,y100);c.stroke();c.setLineDash([]);
+ c.textAlign='center';
+ var nt=P==='m1'?5:(P==='m4'?4:6);
+ for(i=0;i<=nt;i++){var t=t0+(t1-t0)*i/nt;c.textAlign=(i==nt?'right':'center');c.fillText(vn(t).slice(0,5),i==nt?W-2:X(t),Hh-7)}
+ if(P==='m12'){var xs=X(R.split);c.strokeStyle='#f0b90b';c.setLineDash([5,4]);c.beginPath();c.moveTo(xs,T);c.lineTo(xs,T+ph);c.stroke();c.setLineDash([]);c.fillStyle='#f0b90b';c.textAlign='right';c.fillText('Học',xs-4,T+10);c.textAlign='left';c.fillText('Thi →',xs+4,T+10)}
+ S.forEach(function(s,k){
+  var idx=D.strategies.indexOf(s),p=all[k];c.strokeStyle=COL[idx%COL.length];c.lineWidth=s.kind==='baseline'?3:1.6;c.beginPath();
+  var x0=X(t0),y0=Y(100);c.moveTo(x0,y0);var py=100;
+  p.slice(1).forEach(function(q){var x=Math.max(L,Math.min(W-Rr,X(q[0])));c.lineTo(x,Y(py));c.lineTo(x,Y(q[1]));py=q[1]});
+  c.lineTo(X(t1),Y(py));c.stroke();
+ });
+ var cap=P==='m12'?'12 tháng liên tục từ $100. Bên trái vạch vàng là 8 tháng AI đã học (thiên vị), bên phải là 4 tháng thi.':P==='m4'?'4 tháng thi, mỗi đường bắt đầu từ $100 ngày 13/08.':'1 tháng gần nhất, mỗi đường bắt đầu từ $100 ngày 13/11.';
+ $('cvnote').textContent=cap+' Đường dày = bot hiện tại. Bật/tắt từng chiến lược ở dưới.';
+}
+
+function renderDet(){
+ var sel=$('sel');if(!sel.options.length){D.strategies.forEach(function(s){var o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.appendChild(o)})}
+ sel.value=SELID;var s=byId(SELID),h='';
+ h+='<div class="card"><div class="nm" style="font-size:15px;font-weight:700">'+esc(s.name)+' '+chip(s)+'</div><div style="margin-top:6px;font-size:13px">'+esc(s.desc)+'</div><ul>'+s.rules.map(function(r){return '<li>'+esc(r)+'</li>'}).join('')+'</ul></div>';
+ var P4=[['Học 8 tháng',s.is],['Thi 4 tháng',s.oos],['1 tháng',s.m1],['12 tháng',s.m12]];
+ h+='<div class="card"><div class="lbl">Kết quả (mỗi kỳ bắt đầu từ $100, Full $50 x20)</div>';
+ P4.forEach(function(x){var r=x[1];h+='<div style="margin-top:8px;font-size:12px"><b>'+x[0]+'</b>: <span class="'+cls(r.end)+'" style="font-weight:700">'+money(r.end)+'</span> · '+r.trades+' lệnh · thắng '+r.win+'% · sụt '+r.dd+'% · '+r.tpd+' lệnh/ngày</div>'});
+ h+='</div>';
+ var tr=s.trades[P].slice().reverse(),lim=MORE?tr.length:40;
+ h+='<div class="card"><div class="lbl" style="margin-bottom:6px">Danh sách lệnh · '+PN[P]+' · giờ VN (UTC+7) · '+tr.length+' lệnh</div>';
+ if(!tr.length)h+='<div class="empty m">Không có lệnh nào trong kỳ này.</div>';else{
+  h+='<table><tr><th>Vào lệnh</th><th>Coin</th><th>Hướng</th><th class="n">Lãi/lỗ</th></tr>';
+  tr.slice(0,lim).forEach(function(t){h+='<tr><td>'+vn(t[0])+'</td><td>'+(t[2]?'ETH':'BTC')+'</td><td>'+(t[3]>0?'<span class="g">Long</span>':'<span class="r">Short</span>')+'</td><td class="n '+(t[4]>=0?'g':'r')+'">'+(t[4]>=0?'+':'')+f2(t[4])+'</td></tr>'});
+  h+='</table>';if(tr.length>lim)h+='<button class="more" id="more">Xem thêm ('+(tr.length-lim)+' lệnh)</button>'}
+ h+='</div>';
+ $('det').innerHTML=h;var mb=$('more');if(mb)mb.onclick=function(){MORE=true;renderDet()};
+}
+
+function renderFwd(){
+ var ids=D.fwd_ids,S=ids.map(byId),any=S.some(function(s){return s.fwd.trades>0});
+ var h='<div class="card"><div class="nm" style="font-size:15px;font-weight:700">Theo dõi giả lập từ '+D.fwd_from_vn+'</div><div class="small" style="margin-top:4px">Các chiến lược tốt nhất lúc học + bot hiện tại chạy giả lập tiếp trên nến mới, không dùng tiền thật. Cập nhật lần cuối: <b>'+D.updated_vn+'</b> (giờ VN). Nến mới nhất: '+D.data_end_vn+'.</div></div>';
+ if(!any)h+='<div class="card empty"><div style="font-size:15px;font-weight:700">Chưa có dữ liệu, cập nhật khi chạy lại</div><div class="small">Chưa có lệnh giả lập nào từ '+D.fwd_from_vn+'.</div></div>';
+ h+='<div class="card">';
+ S.forEach(function(s){var r=s.fwd;h+='<div class="row" data-id="'+s.id+'" style="cursor:pointer;grid-template-columns:1fr 70px"><div><div class="nm">'+esc(s.name)+' '+chip(s)+'</div><div class="s2">'+(r.trades?r.trades+' lệnh · thắng '+r.win+'% · sụt '+r.dd+'%':'chưa có lệnh')+'</div></div><div class="v '+(r.trades?cls(r.end):'m')+'">'+(r.trades?money(r.end):'—')+'<small>từ $100</small></div></div>'});
+ h+='</div><div class="small">Lệnh đang mở được tạm tính theo giá đóng nến mới nhất. Chạy lại bằng <code>update_lab.sh</code> trên máy của mình.</div>';
+ $('fwd').innerHTML=h;
+}
+
+function render(){
+ $('per').style.display=(TAB==='t4')?'none':'flex';
+ [].forEach.call(document.querySelectorAll('#per button'),function(b){b.classList.toggle('on',b.dataset.p===P)});
+ [].forEach.call(document.querySelectorAll('.tab'),function(t){t.classList.toggle('on',t.id===TAB)});
+ [].forEach.call(document.querySelectorAll('#nav button'),function(b){b.classList.toggle('on',b.dataset.t===TAB)});
+ if(!D)return;
+ if(TAB==='t1')renderRank();
+ if(TAB==='t2'){renderChips();renderChart()}
+ if(TAB==='t3')renderDet();
+ if(TAB==='t4')renderFwd();
+ window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){
+ var el=e.target.closest('[data-id]'),b=e.target.closest('button');
+ if(b&&b.dataset.p){P=b.dataset.p;MORE=false;var y=window.scrollY;render();window.scrollTo(0,y);return}
+ if(b&&b.dataset.t){TAB=b.dataset.t;render();return}
+ if(el&&el.tagName==='LABEL'){SHOW[el.dataset.id]=!SHOW[el.dataset.id];renderChips();renderChart();return}
+ if(el&&el.classList.contains('row')){SELID=el.dataset.id;MORE=false;TAB='t3';render();return}
+});
+$('sel').addEventListener('change',function(){SELID=this.value;MORE=false;renderDet()});
+window.addEventListener('resize',function(){if(D&&TAB==='t2')renderChart()});
+fetch('data.json?t='+Date.now()).then(function(r){return r.json()}).then(function(d){
+ D=d;SELID='baseline';var q=new URLSearchParams(location.search);if(q.get('p'))P=q.get('p');if(q.get('tab'))TAB=q.get('tab');if(q.get('id'))SELID=q.get('id');['baseline','s1','s2','s3','s4'].forEach(function(i){SHOW[i]=true});
+ $('hsub').textContent='1,43 triệu chiến lược · BTC/ETH 15m · cập nhật '+D.updated_vn;render();
+}).catch(function(e){$('hsub').textContent='Không tải được dữ liệu: '+e});
+</script></body></html>
