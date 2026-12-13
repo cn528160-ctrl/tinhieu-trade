@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
 <link rel="icon" href="data:,">
-<meta name="page-version" content="bai-20261213-en">
+<meta name="page-version" content="bai-20261213-rich">
 <title>Viết bài Binance Square · M15 Phiên Mỹ</title>
 <style>
 :root{--bg:#0b0e14;--card:#141922;--card2:#1b2130;--line:#252c3a;--text:#e9edf4;--mut:#8b94a7;--green:#16c784;--red:#f6465d;--accent:#3b82f6;--amber:#f0b90b}
@@ -31,7 +31,7 @@ footer{margin-top:18px;color:var(--mut);font-size:12.5px;text-align:center}
 <div class="wrap">
 <h1>Viết bài Binance Square</h1>
 <div class="sub" id="status">Đang tải…</div>
-<div class="card"><div class="lbl" style="margin:0 0 10px"><span class="small">Ngôn ngữ bài viết</span><div class="seg" id="langSeg" style="width:140px"><button data-v="en">EN</button><button data-v="vi">VI</button></div></div><div class="seg" id="modeSeg"><button data-v="evening">Bài tối nay</button><button data-v="morning">Kết quả sáng nay</button></div><div class="small" id="modeNote" style="margin-top:8px"></div></div>
+<div class="card"><div class="lbl" style="margin:0 0 10px"><span class="small">Ngôn ngữ bài viết</span><div class="seg" id="langSeg" style="width:140px"><button data-v="en">EN</button><button data-v="vi">VI</button></div></div><div class="lbl" style="margin:0 0 10px"><span class="small">Độ dài bài</span><div class="seg" id="lenSeg" style="width:140px"><button data-v="short">Ngắn</button><button data-v="long">Dài</button></div></div><div class="seg" id="modeSeg"><button data-v="evening">Bài tối nay</button><button data-v="morning">Kết quả sáng nay</button></div><div class="small" id="modeNote" style="margin-top:8px"></div></div>
 <div class="card">
   <div id="hookRow"><div class="small">Mẫu câu mở đầu (tự đổi theo ngày)</div><div class="seg" id="hookSeg" style="margin-top:6px"><button data-v="0">Mẫu 1</button><button data-v="1">Mẫu 2</button><button data-v="2">Mẫu 3</button></div></div>
   <textarea id="txt" spellcheck="false"></textarea>
@@ -308,7 +308,7 @@ function setMode(m) { MODE = m; for (const b of document.querySelectorAll('#mode
 async function copyTxt() { const t = $('txt').value; try { await navigator.clipboard.writeText(t); toast('Đã sao chép bài'); } catch (e) { const a = $('txt'); a.focus(); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { } toast(ok ? 'Đã sao chép bài' : 'Không tự chép được – hãy chọn và sao chép thủ công'); } }
 function downloadPng() { const cv = $('cv'); cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'chart-' + base(CHART_COIN) + '-' + vnYMD(CURDAY + SESS) + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Đã tạo ảnh PNG'); }, 'image/png'); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2500); }
-async function reload() { $('status').textContent = 'Đang tải nến Binance…'; try { await loadAll(); $('status').textContent = 'Cập nhật ' + vnHM(Date.now() / 1000) + ' (giờ VN) · nến Binance Futures công khai'; edited = { evening: false, morning: false }; setMode(MODE); } catch (e) { $('status').textContent = 'Lỗi tải dữ liệu: ' + e.message + ' – bấm Làm mới để thử lại'; } }
+async function reload() { $('status').textContent = 'Đang tải nến Binance…'; try { await loadAll(); await loadExtra(); $('status').textContent = 'Cập nhật ' + vnHM(Date.now() / 1000) + ' (giờ VN) · dữ liệu Binance Futures công khai' + (FAILED.size ? ' · thiếu: ' + [...FAILED].join(', ') : ''); edited = { evening: false, morning: false }; setMode(MODE); } catch (e) { $('status').textContent = 'Lỗi tải dữ liệu: ' + e.message + ' – bấm Làm mới để thử lại'; } }
 window.addEventListener('DOMContentLoaded', () => {
   MODE = autoMode(Date.now() / 1000);
   $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
@@ -317,10 +317,174 @@ window.addEventListener('DOMContentLoaded', () => {
   $('copyBtn').onclick = copyTxt; $('dlBtn').onclick = downloadPng; $('reBtn').onclick = reload;
   $('coinSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; CHART_COIN = b.dataset.v; for (const x of document.querySelectorAll('#coinSeg button')) x.classList.toggle('on', x === b); drawChart($('cv'), CHART_COIN, sessionDayFor(MODE)); };
   $('langSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LANG = b.dataset.v === 'vi' ? 'vi' : 'en'; try { localStorage.setItem('bai_lang', LANG); } catch (e2) { } syncLang(); edited = { evening: false, morning: false }; refreshText(true); drawChart($('cv'), CHART_COIN, sessionDayFor(MODE)); };
+  $('lenSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LEN = b.dataset.v === 'short' ? 'short' : 'long'; try { localStorage.setItem('bai_len', LEN); } catch (e2) { } syncLen(); edited = { evening: false, morning: false }; refreshText(true); };
   $('resetBtn').onclick = () => { edited[MODE] = false; refreshText(true); };
   for (const x of document.querySelectorAll('#hookSeg button')) x.classList.toggle('on', +x.dataset.v === ((Math.floor(sessionDayFor('evening') / DAY) % 3) + 3) % 3);
-  syncLang(); reload(); });
+  syncLang(); syncLen(); reload(); });
+function syncLen() { for (const b of document.querySelectorAll('#lenSeg button')) b.classList.toggle('on', b.dataset.v === LEN); }
 function syncLang() { for (const b of document.querySelectorAll('#langSeg button')) b.classList.toggle('on', b.dataset.v === LANG); }
+
+
+/* ================= BỔ SUNG: dữ liệu thị trường, bình luận, bài Ngắn/Dài ================= */
+let LEN = (() => { try { return localStorage.getItem('bai_len') === 'short' ? 'short' : 'long'; } catch (e) { return 'long'; } })();
+const EXTRA = {}, FAILED = new Set();
+async function getJson(u, label) { try { const c = new AbortController(), to = setTimeout(() => c.abort(), 12000); const r = await fetch(u, { signal: c.signal }); clearTimeout(to); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } catch (e) { FAILED.add(label); return null; } }
+async function loadExtra() {
+  FAILED.clear();
+  await Promise.all(COINS.map(async s => { const F = 'https://fapi.binance.com';
+    const [tk, pi, oi, gl, tp, d1] = await Promise.all([
+      getJson(F + '/fapi/v1/ticker/24hr?symbol=' + s, '24h ticker'),
+      getJson(F + '/fapi/v1/premiumIndex?symbol=' + s, 'funding'),
+      getJson(F + '/futures/data/openInterestHist?symbol=' + s + '&period=1h&limit=25', 'open interest'),
+      getJson(F + '/futures/data/globalLongShortAccountRatio?symbol=' + s + '&period=1h&limit=2', 'long/short ratio'),
+      getJson(F + '/futures/data/topLongShortPositionRatio?symbol=' + s + '&period=1h&limit=2', 'top trader ratio'),
+      getJson(F + '/fapi/v1/klines?symbol=' + s + '&interval=1d&limit=10', 'daily candles')]);
+    const x = {};
+    if (tk && tk.lastPrice) { x.chg = +tk.priceChangePercent; x.qv = +tk.quoteVolume; x.last = +tk.lastPrice; x.hi24 = +tk.highPrice; x.lo24 = +tk.lowPrice; }
+    if (pi && pi.lastFundingRate != null) x.fund = +pi.lastFundingRate;
+    if (Array.isArray(oi) && oi.length >= 2) { const a = +oi[0].sumOpenInterest, b = +oi[oi.length - 1].sumOpenInterest; x.oi = b; x.oiChg = a > 0 ? (b / a - 1) * 100 : null; x.oiUsd = +oi[oi.length - 1].sumOpenInterestValue; }
+    if (Array.isArray(gl) && gl.length) x.gls = +gl[gl.length - 1].longShortRatio;
+    if (Array.isArray(tp) && tp.length) x.tls = +tp[tp.length - 1].longShortRatio;
+    if (Array.isArray(d1) && d1.length >= 3) { const now = Date.now() / 1000, rows = d1.map(a => ({ t: a[0] / 1000, o: +a[1], h: +a[2], l: +a[3], c: +a[4] }));
+      const closed = rows.filter(r => r.t + DAY <= now), y = closed[closed.length - 1]; if (y) { x.yH = y.h; x.yL = y.l; x.yC = y.c; }
+      const today0 = Math.floor(now / DAY) * DAY, dow = new Date(today0 * 1000).getUTCDay(), wk0 = today0 - ((dow + 6) % 7) * DAY; const wk = rows.filter(r => r.t >= wk0);
+      if (wk.length) { x.wH = Math.max(...wk.map(r => r.h)); x.wL = Math.min(...wk.map(r => r.l)); } }
+    EXTRA[s] = x; }));
+}
+const volTxt = v => v == null ? '—' : v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : (v / 1e6).toFixed(0) + 'M';
+const fundTxt = f => f == null ? '—' : (f >= 0 ? '+' : EN() ? '-' : '−') + Math.abs(f * 100).toFixed(4).replace('.', EN() ? '.' : ',') + '%';
+function fundInterp(f) { if (f == null) return ''; const e = EN();
+  if (f > 0.0003) return e ? 'longs paying shorts, longs look crowded' : 'bên Long trả phí cho Short, Long đang đông';
+  if (f > 0.00005) return e ? 'slightly positive, mild long bias' : 'dương nhẹ, hơi nghiêng về Long';
+  if (f < -0.0001) return e ? 'shorts paying longs, shorts look crowded' : 'bên Short trả phí cho Long, Short đang đông';
+  if (f < -0.00001) return e ? 'slightly negative, mild short bias' : 'âm nhẹ, hơi nghiêng về Short';
+  return e ? 'near neutral' : 'gần trung tính'; }
+function lsInterp(v, top) { if (v == null) return ''; const e = EN();
+  if (v >= 1.5) return e ? (top ? 'top traders lean long' : 'most accounts are long') : (top ? 'top trader nghiêng Long' : 'đa số tài khoản đang Long');
+  if (v <= 0.8) return e ? (top ? 'top traders lean short' : 'most accounts are short') : (top ? 'top trader nghiêng Short' : 'đa số tài khoản đang Short');
+  return e ? 'fairly balanced' : 'khá cân bằng'; }
+
+/* Bình luận theo luật, đổi cách diễn đạt theo ngày */
+function watchLines(day, rs) {
+  const e = EN(), k = ((Math.floor(day / DAY) % 3) + 3) % 3, out = [];
+  for (const r of rs) { const x = EXTRA[r.sym] || {}, t = tag(r.sym), px = r.price, s = [];
+    const nearHi = x.yH && px >= x.yH * 0.99, nearLo = x.yL && px <= x.yL * 1.01, oiUp = x.oiChg != null && x.oiChg > 1.5, oiDn = x.oiChg != null && x.oiChg < -1.5, up24 = x.chg != null && x.chg > 0.5, dn24 = x.chg != null && x.chg < -0.5;
+    if (r.chop != null && !r.chopOk) { const v = [
+      t + ' H4 CHOP is ' + fL(r.chop, 1) + ', so I expect choppy trade and will be patient rather than chase.',
+      t + ' looks range-bound on H4 CHOP (' + fL(r.chop, 1) + '). Breakouts in this regime often fail, so patience first.',
+      t + ' CHOP ' + fL(r.chop, 1) + ' says the market is messy. I\'d rather wait for a clean trend than guess.'];
+      const vv = [t + ' có CHOP H4 ' + fL(r.chop, 1) + ', nên mình dự kiến giá đi ngang và sẽ kiên nhẫn, không đuổi giá.',
+      t + ' đang đi ngang theo CHOP H4 (' + fL(r.chop, 1) + '). Phá vùng trong giai đoạn này hay thất bại, nên cứ kiên nhẫn.',
+      'CHOP ' + fL(r.chop, 1) + ' cho thấy ' + t + ' khá nhiễu. Mình thà chờ xu hướng rõ còn hơn đoán.'];
+      s.push((e ? v : vv)[k]); }
+    else if (r.chop != null) { const v = [t + ' CHOP ' + fL(r.chop, 1) + ' points to a trending market, so a clean range break is worth watching.', t + ' is trending by CHOP (' + fL(r.chop, 1) + '); I\'ll watch whether the US open extends it.', 'With ' + t + ' CHOP at ' + fL(r.chop, 1) + ', trend continuation is possible, but not guaranteed.'];
+      const vv = ['CHOP ' + fL(r.chop, 1) + ' cho thấy ' + t + ' đang có xu hướng, nên cú phá vùng rõ ràng đáng để theo dõi.', t + ' đang có xu hướng theo CHOP (' + fL(r.chop, 1) + '); mình sẽ xem phiên Mỹ có kéo dài xu hướng không.', 'Với CHOP ' + fL(r.chop, 1) + ', ' + t + ' có thể tiếp diễn xu hướng, nhưng không có gì chắc chắn.'];
+      s.push((e ? v : vv)[k]); }
+    if (x.yH && px > x.yH && !(nearHi && oiUp)) s.push(e ? ['Price is above yesterday\'s high (' + fP(x.yH) + '), so buyers have the upper hand for now' + (oiDn ? ', though falling OI means some of that may be short covering.' : ', but it still needs to hold.'), 'Trading above yesterday\'s high (' + fP(x.yH) + ') is constructive' + (oiDn ? '; with OI down ' + pctL(x.oiChg) + ', I\'d want to see fresh positions before trusting it.' : ', as long as it holds on a pullback.'), 'Above yesterday\'s high (' + fP(x.yH) + ')' + (oiDn ? ', but OI fell ' + pctL(x.oiChg) + ' in 24h, so the move may lack new buyers.' : '. A retest that holds would be a good sign.')][k]
+      : ['Giá đang trên đỉnh hôm qua (' + fP(x.yH) + '), nên bên mua đang chiếm ưu thế lúc này' + (oiDn ? ', dù OI giảm nghĩa là một phần có thể do Short đóng lệnh.' : ', nhưng vẫn cần giữ được.'), 'Giao dịch trên đỉnh hôm qua (' + fP(x.yH) + ') là tín hiệu tích cực' + (oiDn ? '; với OI giảm ' + pctL(x.oiChg) + ', mình muốn thấy vị thế mới trước khi tin.' : ', miễn là giữ được khi điều chỉnh.'), 'Trên đỉnh hôm qua (' + fP(x.yH) + ')' + (oiDn ? ', nhưng OI giảm ' + pctL(x.oiChg) + ' trong 24h, nên nhịp tăng có thể thiếu người mua mới.' : '. Nếu điều chỉnh về mà vẫn giữ được thì là dấu hiệu tốt.')][k]);
+    else if (x.yL && px < x.yL && !(nearLo && oiUp)) s.push(e ? 'Price is below yesterday\'s low (' + fP(x.yL) + '), so sellers have the upper hand for now.' : 'Giá đang dưới đáy hôm qua (' + fP(x.yL) + '), nên bên bán đang chiếm ưu thế lúc này.');
+    if (nearHi && oiUp) s.push(e ? ['Price is near yesterday\'s high (' + fP(x.yH) + ') while open interest rose ' + pctL(x.oiChg) + ' in 24h, which can be breakout fuel if buyers keep pushing.', 'Sitting close to yesterday\'s high with OI up ' + pctL(x.oiChg) + ': new positions are building, so a break could run, or fail fast.', 'Near yesterday\'s high and OI climbing ' + pctL(x.oiChg) + '. Worth watching for a breakout, but confirmation matters.'][k]
+      : ['Giá đang gần đỉnh hôm qua (' + fP(x.yH) + ') trong khi OI tăng ' + pctL(x.oiChg) + ' trong 24h, có thể là lực cho cú phá lên nếu bên mua tiếp tục đẩy.', 'Giá sát đỉnh hôm qua và OI tăng ' + pctL(x.oiChg) + ': vị thế mới đang mở, cú phá có thể chạy tiếp hoặc thất bại nhanh.', 'Gần đỉnh hôm qua và OI tăng ' + pctL(x.oiChg) + '. Đáng theo dõi cú phá lên, nhưng cần xác nhận.'][k]);
+    else if (nearLo && oiUp) s.push(e ? 'Price is near yesterday\'s low (' + fP(x.yL) + ') with OI up ' + pctL(x.oiChg) + ', so a breakdown is possible if sellers stay in control.' : 'Giá gần đáy hôm qua (' + fP(x.yL) + ') và OI tăng ' + pctL(x.oiChg) + ', nên có thể thủng đáy nếu bên bán vẫn nắm thế chủ động.');
+    else if (oiDn) s.push(e ? 'Open interest fell ' + pctL(x.oiChg) + ' in 24h, which suggests positions are being closed and moves may lack follow-through.' : 'OI giảm ' + pctL(x.oiChg) + ' trong 24h, cho thấy vị thế đang được đóng và các nhịp giá có thể thiếu lực đi tiếp.');
+    if (x.fund != null && x.fund < -0.00001 && up24) s.push(e ? 'Funding is negative (' + fundTxt(x.fund) + ') while price is up ' + pctL(x.chg) + ' in 24h: shorts are paying, so a short squeeze is possible, though not certain.' : 'Funding âm (' + fundTxt(x.fund) + ') trong khi giá tăng ' + pctL(x.chg) + ' trong 24h: bên Short đang trả phí, nên có thể xảy ra short squeeze, dù không chắc.');
+    else if (x.fund != null && x.fund > 0.0003 && dn24) s.push(e ? 'Funding is high (' + fundTxt(x.fund) + ') while price is down ' + pctL(x.chg) + ': crowded longs could be forced out if the drop continues.' : 'Funding cao (' + fundTxt(x.fund) + ') trong khi giá giảm ' + pctL(x.chg) + ': Long đang đông có thể bị ép thoát nếu giá tiếp tục giảm.');
+    else if (x.fund != null && x.fund > 0.0003) s.push(e ? 'Funding is elevated at ' + fundTxt(x.fund) + ', a sign of crowded longs; that can unwind quickly.' : 'Funding ở mức cao ' + fundTxt(x.fund) + ', dấu hiệu Long đông; điều này có thể bị xả nhanh.');
+    if (x.gls != null && x.gls >= 2) s.push(e ? 'The global long/short account ratio is ' + fL(x.gls, 2) + ', so retail accounts are heavily long; crowded positioning can reverse.' : 'Tỷ lệ tài khoản Long/Short toàn sàn là ' + fL(x.gls, 2) + ', tức nhiều tài khoản nhỏ đang Long; vị thế đông có thể đảo chiều.');
+    else if (x.gls != null && x.gls <= 0.7) s.push(e ? 'The global long/short account ratio is ' + fL(x.gls, 2) + ', so accounts lean short; that can fuel a squeeze higher.' : 'Tỷ lệ Long/Short toàn sàn là ' + fL(x.gls, 2) + ', tức tài khoản nghiêng Short; điều này có thể tạo lực đẩy lên.');
+    out.push(...s.slice(0, 3).map(z => z.includes('$') ? z : t + ': ' + z.charAt(0).toLowerCase() + z.slice(1))); }
+  return out; }
+
+/* Diễn biến phiên & giả định cho bài sáng */
+function sessionMove(s, day) { const B = DATA[s].m, S = sessInfo(day), now = DATA[s].now; const k0 = idxOf(B, S.o0); if (k0 < 0) return null; const open = B[k0].o; let kEnd = -1; for (let i = B.length - 1; i >= 0; i--) if (B[i].t + 900 <= S.wEnd && B[i].t + 900 <= now + 1) { kEnd = i; break; }
+  const atEnd = kEnd >= 0 ? B[kEnd].c : null, cur = B[B.length - 1].c; return { open, atEnd, cur, toEnd: atEnd != null ? (atEnd / open - 1) * 100 : null, toNow: (cur / open - 1) * 100 }; }
+function hypoBreak(s, day, r) { /* lệnh giả định nếu vào theo cú phá bị chặn: vào ở giá mở nến kế, thoát ở 01:45 */
+  if (!r.brk) return null; const B = DATA[s].m, S = sessInfo(day), nb = B[r.brk.i + 1]; if (!nb) return null; let kEnd = -1; for (let i = B.length - 1; i >= 0; i--) if (B[i].t + 900 <= S.wEnd) { kEnd = i; break; } if (kEnd < r.brk.i + 1) return null;
+  const d = r.brk.d, e = nb.o, px = B[kEnd].c; return { d, e, px, move: d * (px / e - 1) * 100 }; }
+
+
+/* ---------- Bài mở rộng: snapshot, key levels, positioning, What I'm watching, Ngắn/Dài ---------- */
+const oldEveningPost = eveningPost, oldMorningPost = morningPost;
+function snapLine(r) { const x = EXTRA[r.sym] || {}, e = EN(), t = tag(r.sym), p = [];
+  p.push(e ? 'price ' + fP(x.last != null ? x.last : r.price) : 'giá ' + fP(x.last != null ? x.last : r.price));
+  if (x.chg != null) p.push('24h ' + pctL(x.chg)); else if (r.chg24 != null) p.push('24h ' + pctL(r.chg24));
+  if (x.qv != null) p.push((e ? 'vol ' : 'KL ') + '$' + volTxt(x.qv));
+  return t + ' · ' + p.join(' · '); }
+function levelLine(r) { const x = EXTRA[r.sym] || {}, e = EN(), p = [];
+  if (x.yH != null) p.push((e ? 'yesterday ' : 'hôm qua ') + fP(x.yL) + '–' + fP(x.yH));
+  if (x.wH != null) p.push((e ? 'this week ' : 'tuần này ') + fP(x.wL) + '–' + fP(x.wH));
+  return p.length ? tag(r.sym) + ' · ' + p.join(' · ') : null; }
+function posLines(r) { const x = EXTRA[r.sym] || {}, e = EN(), L = [];
+  if (x.fund != null) L.push('• Funding ' + fundTxt(x.fund) + ' (' + fundInterp(x.fund) + ')');
+  if (x.oi != null) L.push('• ' + (e ? 'Open interest ' : 'OI ') + (x.oiUsd != null ? '$' + volTxt(x.oiUsd) : fL(x.oi, 0)) + (x.oiChg != null ? (e ? ', 24h ' : ', 24h ') + pctL(x.oiChg) : ''));
+  if (x.gls != null) L.push('• ' + (e ? 'Global long/short accounts ' : 'Long/Short tài khoản toàn sàn ') + fL(x.gls, 2) + ' (' + lsInterp(x.gls, false) + ')');
+  if (x.tls != null) L.push('• ' + (e ? 'Top trader positions ' : 'Vị thế top trader ') + fL(x.tls, 2) + ' (' + lsInterp(x.tls, true) + ')');
+  return L; }
+function keysShort(r) { const x = EXTRA[r.sym] || {}, e = EN(), p = [];
+  if (x.chg != null) p.push('24h ' + pctL(x.chg));
+  if (x.qv != null) p.push((e ? 'vol ' : 'KL ') + '$' + volTxt(x.qv));
+  if (x.fund != null) p.push('funding ' + fundTxt(x.fund));
+  if (x.oiChg != null) p.push('OI 24h ' + pctL(x.oiChg));
+  if (x.yH != null) p.push((e ? 'yday ' : 'hqua ') + fP(x.yL) + '–' + fP(x.yH));
+  if (!p.length && r.chg24 != null) p.push('24h ' + pctL(r.chg24));
+  return tag(r.sym) + ': ' + (p.length ? p.join(' · ') : (e ? 'market data unavailable' : 'không có dữ liệu thị trường')) + ' · CHOP ' + fL(r.chop, 1); }
+function stripPost(txt) { return txt.replace(/\n*(❓[^\n]*)\n*\n?(\(Không phải lời khuyên đầu tư\)|Not financial advice\.)\s*$/, '').replace(/\n*(❓[^\n]*)\s*$/, ''); }
+function qAndEnd(txt) { const m = txt.match(/(❓[^\n]*)/); return m ? m[1] : ''; }
+const endLine = () => EN() ? 'Not financial advice.' : '(Không phải lời khuyên đầu tư)';
+function planLines(s, day, r) { return null; }
+function watchBlock(day, rs) { const w = watchLines(day, rs); if (!w.length) return []; return ['', EN() ? '👀 What I\'m watching:' : '👀 Điều mình đang theo dõi:', ...w.map(s => '• ' + s)]; }
+function longEvening(day, v) { const base0 = oldEveningPost(day, v), A = COINS.map(s => analyze(s, day)), e = EN();
+  const body = stripPost(base0).split('\n'); const L = [body[0], '', e ? '📊 Market snapshot (Binance Futures):' : '📊 Tổng quan thị trường (Binance Futures):', ...A.map(snapLine)];
+  const lv = A.map(levelLine).filter(Boolean); if (lv.length) L.push('', e ? '📍 Key levels (low–high):' : '📍 Vùng giá quan trọng (đáy–đỉnh):', ...lv);
+  const pos = A.map(r => [r, posLines(r)]).filter(a => a[1].length); if (pos.length) { L.push('', e ? '⚖️ Positioning:' : '⚖️ Vị thế:'); for (const [r, pl] of pos) L.push(tag(r.sym), ...pl); }
+  L.push('', e ? '🤖 Bot plan:' : '🤖 Kế hoạch của bot:', ...body.slice(2));
+  L.push(...watchBlock(day, A)); L.push('', qAndEnd(base0), '', endLine()); return L.join('\n'); }
+function fitShort(txt, extras) { // extras: các câu bổ sung theo thứ tự ưu tiên nếu bài quá ngắn
+  let t = txt; for (const x of extras) { if (t.length >= 600) break; t = t.replace('\n\n❓', '\n' + x + '\n\n❓'); if (!t.includes(x)) t = t.replace('\n\n' + endLine(), '\n' + x + '\n\n' + endLine()); } return t; }
+function shortEvening(day, v) { const base0 = oldEveningPost(day, v), A = COINS.map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
+  const w = watchLines(day, A); const L = [body[0], '', ...A.map(keysShort)];
+  const plans = A.map(r => { const sc = body.find((l, i) => false); return null; });
+  for (const r of A) { const idx = body.findIndex(l => l.startsWith(tag(r.sym) + ' · ')); if (idx >= 0) { const sc = body.slice(idx, idx + 6).find(l => /^• (Kịch bản|Scenario):/.test(l)); if (sc) L.push(tag(r.sym) + ' ' + (e ? 'plan' : 'kịch bản') + sc.replace(/^• (Kịch bản|Scenario)/, '')); } }
+  if (w.length) L.push('', '👀 ' + [w.find(z => z.startsWith('$BTC')), w.find(z => z.startsWith('$ETH'))].filter(Boolean).join(' '));
+  L.push('', qAndEnd(base0), '', endLine());
+  return fitShort(L.join('\n'), w.slice(2).concat(A.map(r => { const x = EXTRA[r.sym] || {}; return x.gls != null ? tag(r.sym) + ' ' + (e ? 'long/short accounts ' : 'Long/Short ') + fL(x.gls, 2) + (x.tls != null ? ', ' + (e ? 'top traders ' : 'top trader ') + fL(x.tls, 2) : '') + '.' : ''; }).filter(Boolean))); }
+
+function overnightLines(day, A, short) { const e = EN(), L = [];
+  for (const r of A) { const m = sessionMove(r.sym, day); if (!m) continue; const t = tag(r.sym);
+    let s = t + ': ' + (e ? 'session open ' : 'mở phiên ') + fP(m.open) + ' → ' + (e ? 'now ' : 'hiện tại ') + fP(m.cur) + ' (' + pctL(m.toNow) + ')';
+    if (m.toEnd != null && !short) s += e ? '; by 01:45: ' + pctL(m.toEnd) : '; tới 01:45: ' + pctL(m.toEnd);
+    L.push('• ' + s);
+    const stayedOut = !r.sig;
+    if (stayedOut) { const h = hypoBreak(r.sym, day, r);
+      if (h) { const res = h.move > 0.25 ? (e ? 'staying out missed a move' : 'đứng ngoài đã bỏ lỡ một nhịp') : h.move < -0.25 ? (e ? 'staying out avoided a losing move' : 'đứng ngoài đã tránh được một nhịp lỗ') : (e ? 'the blocked breakout went roughly nowhere' : 'cú phá bị chặn gần như không đi đâu');
+        L.push('  ' + (e ? 'Hypothetical: the blocked ' : 'Giả định: cú phá ') + (h.d === 1 ? (e ? 'upside breakout, entered at ' : 'lên bị chặn, nếu vào ở ') : (e ? 'downside breakout, entered at ' : 'xuống bị chặn, nếu vào ở ')) + fP(h.e) + (e ? ', would be ' : ', tới 01:45 sẽ ') + pctL(h.move) + (e ? ' by 01:45 (before fees) → ' : ' (chưa trừ phí) → ') + res + '.'); }
+      else if (!short) L.push('  ' + (e ? 'No breakout to evaluate, so staying out neither saved nor missed a breakout trade.' : 'Không có cú phá vùng để đánh giá, nên việc đứng ngoài không bỏ lỡ cũng không tránh được lệnh phá vùng nào.')); } }
+  return L; }
+function longMorning(day) { const base0 = oldMorningPost(day), A = COINS.map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
+  const L = [body[0], '', e ? '📊 Market snapshot now (Binance Futures):' : '📊 Tổng quan thị trường hiện tại (Binance Futures):', ...A.map(snapLine)];
+  const lv = A.map(levelLine).filter(Boolean); if (lv.length) L.push('', e ? '📍 Key levels (low–high):' : '📍 Vùng giá quan trọng (đáy–đỉnh):', ...lv);
+  const pos = A.map(r => [r, posLines(r)]).filter(a => a[1].length); if (pos.length) { L.push('', e ? '⚖️ Positioning:' : '⚖️ Vị thế:'); for (const [r, pl] of pos) L.push(tag(r.sym), ...pl); }
+  L.push('', e ? '🌙 Overnight move (session open 20:30 VN → now):' : '🌙 Diễn biến qua đêm (mở phiên 20:30 VN → hiện tại):', ...overnightLines(day, A, false));
+  L.push('', e ? '🤖 Bot recap:' : '🤖 Tổng kết của bot:', ...body.slice(1));
+  L.push(...watchBlock(day, A)); L.push('', qAndEnd(base0), '', endLine()); return L.join('\n'); }
+function shortMorning(day) { const base0 = oldMorningPost(day), A = COINS.map(s => analyze(s, day)), e = EN(), body = stripPost(base0).split('\n');
+  const L = [body[0], ''];
+  for (const r of A) { const idx = body.findIndex(l => l === tag(r.sym) + ':'); const res = idx >= 0 ? body.slice(idx + 1, idx + 5).filter(l => l.startsWith('•') && !/Vùng:|Range:/.test(l)) : [e ? '• Not enough data for the range.' : '• Không đủ dữ liệu vùng.'];
+    const k = keysShort(r), x = EXTRA[r.sym] || {}, yk = x.yH != null ? ' · ' + (e ? 'yday ' : 'hqua ') + fP(x.yL) + '–' + fP(x.yH) : '';
+    L.push(k.replace(yk, ''), ...res); }
+  const on = overnightShort(day, A); if (on.length) L.push('', ...on);
+  const w = watchLines(day, A); if (w.length) L.push('', '👀 ' + w[0]);
+  L.push('', qAndEnd(base0), '', endLine());
+  return fitShort(L.join('\n'), w.slice(1, 3).concat(A.map(levelLine).filter(Boolean))); }
+eveningPost = (day, v) => LEN === 'short' ? shortEvening(day, v) : longEvening(day, v);
+morningPost = day => LEN === 'short' ? shortMorning(day) : longMorning(day);
+
+function overnightShort(day, A) { const e = EN(), L = [];
+  for (const r of A) { const m = sessionMove(r.sym, day); if (!m) continue; let s = tag(r.sym) + ' ' + (e ? 'open→now ' : 'mở phiên→nay ') + pctL(m.toNow);
+    if (!r.sig) { const h = hypoBreak(r.sym, day, r); if (h) { const res = h.move > 0.25 ? (e ? 'missed' : 'bỏ lỡ') : h.move < -0.25 ? (e ? 'avoided a loss' : 'tránh được lỗ') : (e ? 'roughly flat' : 'gần như đi ngang');
+      s += e ? '; hypothetical blocked ' + (h.d === 1 ? 'long' : 'short') + ' by 01:45 ' + pctL(h.move) + ' → ' + res : '; giả định lệnh theo cú phá bị chặn, tới 01:45 ' + pctL(h.move) + ' → ' + res; } }
+    L.push('• ' + s); }
+  return L; }
 
 </script>
 </body>
