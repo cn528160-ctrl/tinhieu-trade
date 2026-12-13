@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
 <link rel="icon" href="data:,">
-<meta name="page-version" content="bai-20261213">
+<meta name="page-version" content="bai-20261213-en">
 <title>Viết bài Binance Square · M15 Phiên Mỹ</title>
 <style>
 :root{--bg:#0b0e14;--card:#141922;--card2:#1b2130;--line:#252c3a;--text:#e9edf4;--mut:#8b94a7;--green:#16c784;--red:#f6465d;--accent:#3b82f6;--amber:#f0b90b}
@@ -31,7 +31,7 @@ footer{margin-top:18px;color:var(--mut);font-size:12.5px;text-align:center}
 <div class="wrap">
 <h1>Viết bài Binance Square</h1>
 <div class="sub" id="status">Đang tải…</div>
-<div class="card"><div class="seg" id="modeSeg"><button data-v="evening">Bài tối nay</button><button data-v="morning">Kết quả sáng nay</button></div><div class="small" id="modeNote" style="margin-top:8px"></div></div>
+<div class="card"><div class="lbl" style="margin:0 0 10px"><span class="small">Ngôn ngữ bài viết</span><div class="seg" id="langSeg" style="width:140px"><button data-v="en">EN</button><button data-v="vi">VI</button></div></div><div class="seg" id="modeSeg"><button data-v="evening">Bài tối nay</button><button data-v="morning">Kết quả sáng nay</button></div><div class="small" id="modeNote" style="margin-top:8px"></div></div>
 <div class="card">
   <div id="hookRow"><div class="small">Mẫu câu mở đầu (tự đổi theo ngày)</div><div class="seg" id="hookSeg" style="margin-top:6px"><button data-v="0">Mẫu 1</button><button data-v="1">Mẫu 2</button><button data-v="2">Mẫu 3</button></div></div>
   <textarea id="txt" spellcheck="false"></textarea>
@@ -121,6 +121,11 @@ function orbWhy(tr) { return tr.why === 'sl' ? (tr.half ? (tr.d * (tr.stop - tr.
 const COINS = ['BTCUSDT', 'ETHUSDT'], CHOP_MAX = 42.5, SESS = 13.5 * 3600, DAY = 86400;
 const P = { sess: SESS, adxMin: 25, atrK: 1.2, minStop: 0.012, maxStop: 0.06, r1: 2, frac: 0.5, trailK: 4, maxHold: 192, fee: 0.0005, slip: 0.0002, vwap: true, retest: false };
 const DATA = {}, $ = id => document.getElementById(id);
+let LANG = (() => { try { return localStorage.getItem('bai_lang') === 'vi' ? 'vi' : 'en'; } catch (e) { return 'en'; } })();   // bài viết: mặc định tiếng Anh
+const EN = () => LANG === 'en';
+const fL = (x, d = 1) => x == null || !isFinite(x) ? '—' : EN() ? x.toFixed(d) : x.toFixed(d).replace('.', ',');
+const pctL = x => (x >= 0 ? '+' : EN() ? '-' : '−') + Math.abs(x).toFixed(2).replace('.', EN() ? '.' : ',') + '%';
+const sgL = x => (x >= 0 ? '+' : EN() ? '-' : '−') + Math.abs(x).toFixed(2).replace('.', EN() ? '.' : ',');
 const vnT = t => t + 7 * 3600, iso = t => new Date(vnT(t) * 1000).toISOString();
 const vnHM = t => iso(t).slice(11, 16), vnDM = t => iso(t).slice(8, 10) + '/' + iso(t).slice(5, 7), vnYMD = t => iso(t).slice(0, 10);
 const base = s => s.replace('USDT', ''), tag = s => '$' + base(s);
@@ -171,7 +176,7 @@ function analyze(s, day) {
 function trendTxt(r) { const a = r.b1 === 1 ? 'tăng' : r.b1 === -1 ? 'giảm' : 'đi ngang', b = r.b4 === 1 ? 'tăng' : r.b4 === -1 ? 'giảm' : 'đi ngang';
   return 'H1 ' + a + ', H4 ' + b + (r.bias ? ' → cùng chiều ' + dirW(r.bias) : ' → chưa đồng thuận') + ' (ADX H1 ' + fN(r.adx, 0) + (r.adx >= 25 ? '' : ', dưới 25') + ')'; }
 function chopTxt(r) { return r.chop == null ? 'CHOP H4: chưa đủ dữ liệu' : 'CHOP H4 ' + fN(r.chop, 1) + ' → ' + (r.chopOk ? 'có xu hướng ✓' : 'đi ngang ✗ (trên ' + fN(CHOP_MAX, 1) + ')'); }
-function eveningPost(day, v) {
+function eveningPostVI(day, v) {
   const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
   const hc = A.slice().sort((x, y) => Math.abs(y.chg24 || 0) - Math.abs(x.chg24 || 0))[0];
   const hooks = [
@@ -194,7 +199,7 @@ function eveningPost(day, v) {
   const qs = ['Bạn nghĩ tối nay ' + tag('BTCUSDT') + ' sẽ phá vùng theo hướng nào?', 'Theo bạn coin nào dễ có cú phá vùng rõ hơn tối nay?', 'Bạn có chờ xác nhận phá vùng rồi mới vào lệnh không?'];
   L.push('', '❓ ' + qs[v % 3], '', '(Không phải lời khuyên đầu tư)');
   return L.join('\n'); }
-function morningPost(day) {
+function morningPostVI(day) {
   const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
   const L = ['☀️ Kết quả phiên Mỹ ' + dt + ' theo chiến lược M15 · Phiên Mỹ (' + tag('BTCUSDT') + ', ' + tag('ETHUSDT') + '):'];
   for (const r of A) {
@@ -217,12 +222,66 @@ function morningPost(day) {
   L.push('', 'Kết quả quá khứ không đảm bảo kết quả tương lai.', '❓ Tối nay bạn nghĩ phiên Mỹ sẽ có cú phá vùng nào?', '', '(Không phải lời khuyên đầu tư)');
   return L.join('\n'); }
 
+
+/* ---------- English posts ---------- */
+const whyEN = w => ({ 'Dừng lỗ': 'stopped out', 'TP1 + trailing': 'TP1 hit, rest closed by trailing stop', 'TP1 + hoà vốn': 'TP1 hit, rest closed at breakeven', 'TP1 + hết 48h': 'TP1 hit, rest closed at the 48h limit', 'Hết 48h': 'closed at the 48h limit' }[w] || 'closed');
+function trendEN(r) { const w = d => d === 1 ? 'up' : d === -1 ? 'down' : 'flat';
+  return 'H1 ' + w(r.b1) + ', H4 ' + w(r.b4) + (r.bias ? ' → aligned ' + w(r.bias) : ' → not aligned') + ' (H1 ADX ' + fL(r.adx, 0) + (r.adx >= 25 ? '' : ', below 25') + ')'; }
+function chopEN(r) { return r.chop == null ? 'H4 CHOP: not enough data' : 'H4 CHOP ' + fL(r.chop, 1) + ' → ' + (r.chopOk ? 'trending ✓' : 'ranging ✗ (above ' + fL(CHOP_MAX, 1) + ')'); }
+function eveningPostEN(day, v) {
+  const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
+  const hc = A.slice().sort((x, y) => Math.abs(y.chg24 || 0) - Math.abs(x.chg24 || 0))[0];
+  const hooks = [
+    hc.chg24 == null ? '🌙 Watching ' + tag('BTCUSDT') + ' and ' + tag('ETHUSDT') + ' into the US session tonight.' : '🌙 ' + tag(hc.sym) + ' is ' + (hc.chg24 >= 0 ? 'up ' : 'down ') + fL(Math.abs(hc.chg24), 2) + '% over the last 24h. Which way does the US session break tonight?',
+    '📊 ' + A.map(r => tag(r.sym) + ' H4 CHOP ' + fL(r.chop, 1)).join(' · ') + '. My "trending" cutoff is ' + fL(CHOP_MAX, 1) + ' or lower.',
+    A.every(r => r.rangeDone) ? '🎯 Opening range (20:30–21:30 VN) is set: ' + A.map(r => tag(r.sym) + ' ' + fP(r.L) + '–' + fP(r.H)).join(' · ') + '.' : '⏳ 20:30–21:30 VN time: the US opening range for ' + tag('BTCUSDT') + ' and ' + tag('ETHUSDT') + ' ' + (A.some(r => r.nr > 0) ? 'is forming' : 'is about to be measured') + '. I wait for an M15 close outside the range.'
+  ];
+  const L = [hooks[v % 3], '', 'US session plan for ' + dt + ', M15 US-session breakout setup (just watching, no promises):'];
+  for (const r of A) {
+    L.push('', tag(r.sym) + ' · price ' + fP(r.price));
+    L.push('• ' + chopEN(r));
+    L.push('• Trend: ' + trendEN(r));
+    L.push('• Range 20:30–21:30: ' + (r.rangeDone ? 'high ' + fP(r.H) + ' / low ' + fP(r.L) : r.nr > 0 ? 'forming (' + r.nr + '/4 candles), wait for 21:30' : 'forming, wait for 21:30'));
+    let sc;
+    if (r.chop != null && !r.chopOk) sc = 'stay out. CHOP says ranging, so this coin is skipped for the whole session.';
+    else if (!r.bias) sc = 'stay out while H1 and H4 disagree; only consider a trade once both line up.';
+    else if (r.adx < 25) sc = 'stay out while H1 ADX is below 25. If ADX gets to 25+ and price closes ' + (r.bias === 1 ? 'above the range high' : 'below the range low') + ', a ' + (r.bias === 1 ? 'LONG' : 'SHORT') + ' comes into play.';
+    else sc = (r.bias === 1 ? 'LONG if an M15 candle closes above the range high' + (r.rangeDone ? ' ' + fP(r.H) : '') : 'SHORT if an M15 candle closes below the range low' + (r.rangeDone ? ' ' + fP(r.L) : '')) + ', with VWAP agreeing, between 21:45 and 01:45 VN. A break against the trend is ignored.';
+    L.push('• Scenario: ' + sc); }
+  const qs = ['Which way do you think ' + tag('BTCUSDT') + ' breaks tonight?', 'Which coin do you think gets the cleaner breakout tonight?', 'Do you wait for a confirmed breakout before entering?'];
+  L.push('', '❓ ' + qs[v % 3], '', 'Not financial advice.');
+  return L.join('\n'); }
+function morningPostEN(day) {
+  const A = COINS.map(s => analyze(s, day)), dt = vnDM(day + SESS);
+  const L = ['☀️ US session recap ' + dt + ', M15 US-session breakout setup (' + tag('BTCUSDT') + ', ' + tag('ETHUSDT') + '):'];
+  for (const r of A) {
+    L.push('', tag(r.sym) + ':');
+    if (!r.rangeDone) { L.push('• Not enough data for the 20:30–21:30 range.'); continue; }
+    L.push('• Range: high ' + fP(r.H) + ' / low ' + fP(r.L) + ' · ' + chopEN(r));
+    if (r.chop != null && !r.chopOk) { L.push('• Stayed out: CHOP ' + fL(r.chop, 1) + ' > ' + fL(CHOP_MAX, 1) + ' (ranging market).' + (r.brk ? ' There was a break ' + (r.brk.d === 1 ? 'above' : 'below') + ' the range at ' + vnHM(r.brk.t + 900) + ', but the CHOP filter blocked it.' : '')); continue; }
+    if (r.sig && r.trade) { const side = r.sig.d === 1 ? 'LONG' : 'SHORT';
+      L.push('• ' + side + ' signal at ' + vnHM(r.sig.t + 900) + ', entry ' + fP(r.entry) + ' (SL ' + fP(r.sl0) + ', TP1 ' + fP(r.tp1) + ').');
+      const st = r.done ? 'closed: ' + whyEN(r.why) : 'still open' + (r.half ? ', 50% taken at TP1' : '');
+      L.push('• Result (' + st + '): ' + (r.done ? 'avg exit ' + fP(r.exitPx) : 'current price ' + fP(r.price)) + ' → ' + (r.move >= 0 ? 'profit ' : 'loss ') + fL(Math.abs(r.move), 2) + '% in the trade direction (' + sgL(r.R) + 'R, before fees).' + (r.move < 0 ? ' This one was a loser.' : ''));
+      continue; }
+    if (r.sig && r.sigTooFar) { L.push('• Signal appeared but the stop was too far (> 6%), so it was skipped.'); continue; }
+    if (r.brk) { const b = r.brk, why = [];
+      if (b.d !== b.bias) why.push(b.bias ? 'broke against the H1/H4 trend' : 'H1 and H4 not aligned');
+      if (!(b.adx >= 25)) why.push('H1 ADX ' + fL(b.adx, 0) + ' < 25');
+      if (b.d === b.bias && !b.vwap) why.push('VWAP not confirming');
+      L.push('• An M15 candle closed ' + (b.d === 1 ? 'above the range high' : 'below the range low') + ' at ' + vnHM(b.t + 900) + (b.t + 900 < r.o1 + 900 ? ' (before 21:45, outside the entry window)' : '') + ', but it was not a valid signal' + (why.length ? ': ' + why.join(', ') : '') + ' → stayed out.'); continue; }
+    L.push('• No M15 close outside the range between 21:45 and 01:45 → stayed out.'); }
+  L.push('', 'Past results do not guarantee future results.', '❓ What breakout are you watching for in tonight\'s US session?', '', 'Not financial advice.');
+  return L.join('\n'); }
+function eveningPost(day, v) { return EN() ? eveningPostEN(day, v) : eveningPostVI(day, v); }
+function morningPost(day) { return EN() ? morningPostEN(day) : morningPostVI(day); }
+
 function drawChart(cv, s, day) {
   const D = DATA[s], r = analyze(s, day), B = D.m, W = 1080, Hh = 1080; cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
   const to = Math.min(r.o0 + 14 * 3600, D.now), from = Math.min(r.o0 - 4 * 3600, to - 10 * 3600), bars = B.filter(b => b.t >= from && b.t <= to);
   g.fillStyle = '#0b0e14'; g.fillRect(0, 0, W, Hh);
   g.fillStyle = '#e9edf4'; g.font = 'bold 44px -apple-system, Arial'; g.fillText(base(s) + '/USDT · M15 · Phiên Mỹ ' + vnDM(r.o0), 50, 80);
-  g.font = '28px -apple-system, Arial'; g.fillStyle = '#8b94a7'; g.fillText(chopTxt(r).replace(/ [✓✗]/g, ''), 50, 128); g.fillText(trendTxt(r).replace(/→/g, '-'), 50, 164);
+  g.font = '28px -apple-system, Arial'; g.fillStyle = '#8b94a7'; g.fillText((EN() ? chopEN(r) : chopTxt(r)).replace(/ [✓✗]/g, ''), 50, 128); g.fillText((EN() ? trendEN(r) : trendTxt(r)).replace(/→/g, '-'), 50, 164);
   if (!bars.length) return;
   const L0 = 50, R0 = W - 150, T0 = 205, B0 = Hh - 150, n = bars.length, cw = (R0 - L0) / n;
   let lo = Math.min(...bars.map(b => b.l)), hi = Math.max(...bars.map(b => b.h));
@@ -230,12 +289,12 @@ function drawChart(cv, s, day) {
   g.strokeStyle = '#252c3a'; g.lineWidth = 1; g.fillStyle = '#8b94a7'; g.font = '26px Arial';
   for (let k = 0; k <= 5; k++) { const p = lo + (hi - lo) * k / 5, y = Y(p); g.beginPath(); g.moveTo(L0, y); g.lineTo(R0, y); g.stroke(); g.fillText(fP(p), R0 + 10, y + 8); }
   if (r.nr) { const x1 = X(r.o0), x2 = X(r.o1), xe = Math.min(R0, X(r.wEnd)); g.fillStyle = 'rgba(240,185,11,0.13)'; g.fillRect(x1, Y(r.H), xe - x1, Y(r.L) - Y(r.H));
-    g.strokeStyle = '#f0b90b'; g.lineWidth = 3; g.strokeRect(x1, Y(r.H), x2 - x1, Y(r.L) - Y(r.H)); g.fillStyle = '#f0b90b'; g.font = '26px Arial'; g.fillText('Vùng 20:30–21:30', x1, Y(r.H) - 12); }
+    g.strokeStyle = '#f0b90b'; g.lineWidth = 3; g.strokeRect(x1, Y(r.H), x2 - x1, Y(r.L) - Y(r.H)); g.fillStyle = '#f0b90b'; g.font = '26px Arial'; g.fillText(EN() ? 'Range 20:30–21:30' : 'Vùng 20:30–21:30', x1, Y(r.H) - 12); }
   bars.forEach((b, i) => { const x = L0 + i * cw + cw / 2, up = b.c >= b.o; g.strokeStyle = g.fillStyle = up ? '#16c784' : '#f6465d'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, Y(b.h)); g.lineTo(x, Y(b.l)); g.stroke();
     const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); g.fillRect(x - cw * 0.35, y1, cw * 0.7, Math.max(2, y2 - y1)); });
   for (let t = Math.ceil(bars[0].t / 3600) * 3600; t <= to; t += 2 * 3600) { g.fillStyle = '#8b94a7'; g.font = '26px Arial'; g.fillText(vnHM(t), X(t) - 28, B0 + 40); }
   if (r.sig && r.trade && MODE !== 'evening') { const x = X(r.entryT) + cw / 2, y = Y(r.entry); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); g.font = 'bold 28px Arial'; g.fillStyle = r.sig.d === 1 ? '#16c784' : '#f6465d'; g.fillText((r.sig.d === 1 ? 'LONG ' : 'SHORT ') + fP(r.entry), x + 18, y + (r.sig.d === 1 ? 40 : -18)); }
-  g.fillStyle = '#8b94a7'; g.font = '26px Arial'; g.fillText('Giờ VN (UTC+7) · Không phải lời khuyên đầu tư', 50, Hh - 50); }
+  g.fillStyle = '#8b94a7'; g.font = '26px Arial'; g.fillText(EN() ? 'VN time (UTC+7) · Not financial advice' : 'Giờ VN (UTC+7) · Không phải lời khuyên đầu tư', 50, Hh - 50); }
 
 let MODE = 'evening', HV = null, CURDAY = 0, CHART_COIN = 'BTCUSDT', edited = { evening: false, morning: false };
 function sessionDayFor(mode) { const now = Date.now() / 1000; return mode === 'evening' ? eveningDay(now) : morningDay(now); }
@@ -257,9 +316,11 @@ window.addEventListener('DOMContentLoaded', () => {
   $('txt').oninput = () => { edited[MODE] = true; countChars(); };
   $('copyBtn').onclick = copyTxt; $('dlBtn').onclick = downloadPng; $('reBtn').onclick = reload;
   $('coinSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; CHART_COIN = b.dataset.v; for (const x of document.querySelectorAll('#coinSeg button')) x.classList.toggle('on', x === b); drawChart($('cv'), CHART_COIN, sessionDayFor(MODE)); };
+  $('langSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LANG = b.dataset.v === 'vi' ? 'vi' : 'en'; try { localStorage.setItem('bai_lang', LANG); } catch (e2) { } syncLang(); edited = { evening: false, morning: false }; refreshText(true); drawChart($('cv'), CHART_COIN, sessionDayFor(MODE)); };
   $('resetBtn').onclick = () => { edited[MODE] = false; refreshText(true); };
   for (const x of document.querySelectorAll('#hookSeg button')) x.classList.toggle('on', +x.dataset.v === ((Math.floor(sessionDayFor('evening') / DAY) % 3) + 3) % 3);
-  reload(); });
+  syncLang(); reload(); });
+function syncLang() { for (const b of document.querySelectorAll('#langSeg button')) b.classList.toggle('on', b.dataset.v === LANG); }
 
 </script>
 </body>
