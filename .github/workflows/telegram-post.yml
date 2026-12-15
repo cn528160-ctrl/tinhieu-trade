@@ -1,13 +1,13 @@
 name: Telegram post
 
 # Đăng 2 bài/ngày lên kênh Telegram @botbtc2030 (chạy miễn phí trên GitHub, không cần máy hay trợ lý nào bật).
-#   - Trước phiên Mỹ: 12:40 UTC = 19:40 giờ VN (GitHub hay chạy trễ 5–15 phút → bài lên khoảng 19:45–20:05, trước 20:30)
-#   - Kết quả đêm qua: 00:00 UTC = 07:00 giờ VN
+#   - Trước phiên Mỹ: 12:37 UTC = 19:37 giờ VN (GitHub hay chạy trễ 5–15 phút → bài lên khoảng 19:45–20:05, trước 20:30)
+#   - Kết quả đêm qua: 00:07 UTC = 07:07 giờ VN (lệch khỏi đầu giờ vì GitHub hay bỏ lượt hẹn giờ lúc đông)
 # Cần repo secret TELEGRAM_BOT_TOKEN (Settings → Secrets and variables → Actions). Thiếu secret → bỏ qua nhẹ nhàng, không báo lỗi.
 on:
   schedule:
-    - cron: '40 12 * * *'
-    - cron: '0 0 * * *'
+    - cron: '37 12 * * *'
+    - cron: '7 0 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -39,7 +39,7 @@ jobs:
       - name: Đăng bài
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '40 12 * * *' && 'pre' || 'result') }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '37 12 * * *' && 'pre' || 'result') }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           ORB_VWAP: ${{ vars.ORB_VWAP || '0' }}
