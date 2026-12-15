@@ -39,7 +39,7 @@ jobs:
       - name: Đăng bài
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '40 12 * * *' && 'pre' || 'result') }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '37 12 * * *' && 'pre' || 'result') }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           ORB_VWAP: ${{ vars.ORB_VWAP || '0' }}
